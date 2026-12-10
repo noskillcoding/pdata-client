@@ -21,4 +21,13 @@ every venue except Manifold, which uses play-money mana. The
 [bulk index](https://api.pdata.world/bulk/index.json) lists sizes, row counts
 and SHA-256 hashes for all four exports.
 
+## Cross-venue resolution-rule study snapshot
+
+`resolution-rules-2026-12-10.json` is the frozen 779-pair dataset behind
+[When the same question resolves differently across prediction markets](https://pdata.world/research/cross-venue-resolution-rules)
+(row-table SHA-256 `d84a4e49a307d613416a558e8270a7fe6d05d7a9be8c3c25efc219d8cbdda686`).
+Run `examples/cross_venue_rule_divergence.ipynb` offline to reproduce every
+table, funnel count, facet breakdown, conditional price-gap percentile, and
+audit summary in the report.
+
 Licence: CC BY 4.0 — see [LICENSE.md](LICENSE.md).
