@@ -159,7 +159,7 @@ class EventRow(TypedDict, total=False):
     end_date: str | None
     closed: bool
     pdata_url: str
-    markets: list[MarketRow]
+    markets: list[MarketRow] | None
 
 
 class MarketsBatchResponse(TypedDict):

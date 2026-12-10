@@ -48,9 +48,11 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(entry["name"], plugin)
         self.assertEqual(entry["source"], "./")
         self.assertEqual(_load("gemini-extension.json")["name"], plugin)
-        skill = (ROOT / "skills" / "pdata-odds" / "SKILL.md").read_text(encoding="utf-8")
+        skill_path = ROOT / "skills" / "pdata-odds" / "SKILL.md"
+        skill = skill_path.read_text(encoding="utf-8")
         self.assertTrue(skill.startswith("---\nname: pdata-odds\n"))
         self.assertNotIn("top_movers", skill)
+        self.assertLess(len(skill_path.read_bytes()), 5000)
 
 
 if __name__ == "__main__":

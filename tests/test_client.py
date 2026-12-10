@@ -10,6 +10,8 @@ import importlib.util
 import io
 import json
 import os
+import sys
+import typing
 import unittest
 from pathlib import Path
 from urllib.error import HTTPError
@@ -277,6 +279,23 @@ class ClientTests(unittest.TestCase):
             },
         )
 
+    def test_events_batch_and_event_row_allow_null_markets(self):
+        from pdata.client import EventRow, MarketRow
+
+        payload = {
+            "items": [{"source": "polymarket", "id": "31552", "markets": None}],
+            "not_found": [],
+            "_meta": {"as_of": "2026-12-10T07:00:00Z"},
+        }
+        opener = FakeOpener({"/api/v1/events/batch": payload})
+        res = Client(opener=opener).events_batch(["polymarket:31552"])
+        self.assertIsNone(res["items"][0]["markets"])
+        if sys.version_info >= (3, 10):
+            hints = typing.get_type_hints(EventRow)
+            self.assertEqual(hints["markets"], list[MarketRow] | None)
+        else:
+            self.assertEqual(EventRow.__annotations__["markets"], "list[MarketRow] | None")
+
     def test_brief_supports_markdown_alias_identically_to_md(self):
         def answer(url):
             if query(url)["format"] in ("md", "markdown"):
@@ -317,7 +336,7 @@ class ClientTests(unittest.TestCase):
 
     def test_status_preserves_capabilities_coverage_and_hot_set_freshness(self):
         payload = {
-            "api_version": "2.23.0",
+            "api_version": "2.24.0",
             "as_of": "2026-12-10T07:55:00Z",
             "venues": {
                 "polymarket": {
@@ -355,6 +374,44 @@ class PollWatchlistExampleTests(unittest.TestCase):
         self.assertGreater(len(char_chunks), 1)
         for chunk in char_chunks:
             self.assertLessEqual(len(chunk), 50)
+
+    def test_chunk_batch_keys_rejects_oversized_key_after_valid_key(self):
+        oversized = "kalshi:" + ("x" * 12_000)
+        with self.assertRaises(ValueError):
+            self.mod.chunk_batch_keys(["kalshi:OK", oversized])
+
+    def test_refresh_watchlist_normalizes_whitespace_and_prunes_not_found(self):
+        sent_ids = []
+
+        class BatchOpener:
+            def __call__(self, request, timeout=None):
+                sent_ids.append(query(request.full_url)["ids"])
+                return FakeResponse(
+                    json.dumps(
+                        {
+                            "items": [
+                                {
+                                    "source": "kalshi",
+                                    "id": "K1",
+                                    "question": "Q1",
+                                    "probability": 0.52,
+                                    "quote_tier": "firm",
+                                    "pdata_url": "https://pdata.world/events/kalshi/E1",
+                                }
+                            ],
+                            "not_found": [" kalshi:MISSING "],
+                            "_meta": {"as_of": "2026-12-10T08:00:00Z"},
+                        }
+                    ).encode()
+                )
+
+        client = Client(retries=0, opener=BatchOpener())
+        snaps, active = self.mod.refresh_watchlist(
+            client, [" kalshi:K1 ", " kalshi:MISSING ", "kalshi:K1", "   "]
+        )
+        self.assertEqual(sent_ids, ["kalshi:K1,kalshi:MISSING"])
+        self.assertEqual(active, ["kalshi:K1"])
+        self.assertEqual([s["key"] for s in snaps], ["kalshi:K1"])
 
     def test_pattern_a_batch_refresh_handles_not_found_and_503_without_etag(self):
         calls = []
@@ -413,7 +470,7 @@ class PollWatchlistExampleTests(unittest.TestCase):
 
     def test_pattern_b_incremental_poller_etag_304_empty_and_watermark(self):
         responses = [
-            # Poll 1: page with two items; watermark advances only after processing.
+            # Poll 1: page with one item; watermark advances only after processing.
             (
                 200,
                 {
@@ -424,7 +481,7 @@ class PollWatchlistExampleTests(unittest.TestCase):
                             "question": "Q1",
                             "probability": 0.4,
                             "quote_tier": "firm",
-                            "changed_at": "2026-12-10T07:50:00Z",
+                            "updated_at": "2026-12-10T07:50:00Z",
                             "pdata_url": "https://pdata.world/events/kalshi/E1",
                         }
                     ],
@@ -443,7 +500,7 @@ class PollWatchlistExampleTests(unittest.TestCase):
                             "question": "Q1",
                             "probability": 0.4,
                             "quote_tier": "firm",
-                            "changed_at": "2026-12-10T07:50:00Z",
+                            "updated_at": "2026-12-10T07:50:00Z",
                             "pdata_url": "https://pdata.world/events/kalshi/E1",
                         },
                         {
@@ -452,7 +509,7 @@ class PollWatchlistExampleTests(unittest.TestCase):
                             "question": "Q2",
                             "probability": 0.6,
                             "quote_tier": "indicative",
-                            "changed_at": "2026-12-10T07:50:05Z",
+                            "updated_at": "2026-12-10T07:50:05Z",
                             "pdata_url": "https://pdata.world/events/kalshi/E2",
                         },
                     ],
@@ -501,6 +558,7 @@ class PollWatchlistExampleTests(unittest.TestCase):
         batch1 = poller.poll_once()
         self.assertEqual([r["key"] for r in batch1], ["kalshi:M1"])
         self.assertEqual(poller.watermark, "2026-12-10T07:49:59Z")
+        self.assertEqual(query(seen_headers[0][0])["view"], "full")
         self.assertIsNone(seen_headers[0][1])
 
         batch2 = poller.poll_once()
@@ -519,6 +577,151 @@ class PollWatchlistExampleTests(unittest.TestCase):
         # Identical URL repeated -> If-None-Match sent!
         self.assertEqual(seen_headers[3][1], 'W/"empty"')
         self.assertEqual(seen_headers[3][0], seen_headers[2][0])
+
+    def test_incremental_poller_uses_full_rows_updated_at_and_never_steps_backwards(self):
+        seen_queries = []
+        responses = [
+            {
+                "items": [
+                    {
+                        "source": "kalshi",
+                        "id": "M1",
+                        "question": "Q1",
+                        "updated_at": "2026-12-10T07:50:00Z",
+                        "changed_at": "2026-12-10T07:40:00Z",
+                    }
+                ],
+                "_meta": {"as_of": "2026-12-10T07:51:00Z"},
+            },
+            {
+                "items": [
+                    {
+                        "source": "kalshi",
+                        "id": "M2",
+                        "question": "Q2",
+                        "updated_at": "2026-12-10T07:48:00Z",
+                    },
+                    {
+                        "source": "kalshi",
+                        "id": "M3",
+                        "question": "Q3 (lean-only changed_at ignored)",
+                        "changed_at": "2026-12-10T07:55:00Z",
+                    },
+                ],
+                "_meta": {"as_of": "2026-12-10T07:52:00Z"},
+            },
+        ]
+
+        def opener(request, timeout=None):
+            seen_queries.append(query(request.full_url))
+            return FakeResponse(json.dumps(responses.pop(0)).encode())
+
+        poller = self.mod.IncrementalMarketPoller(
+            source="kalshi",
+            initial_since="2026-12-10T07:50:00Z",
+            overlap_seconds=1,
+            opener=opener,
+            sleep=lambda _: None,
+        )
+        batch1 = poller.poll_once()
+        self.assertEqual(len(batch1), 1)
+        self.assertEqual(seen_queries[0]["view"], "full")
+        # 07:50:00Z - 1s = 07:49:59Z < initial_since (07:50:00Z) -> must NOT move backwards!
+        self.assertEqual(poller.watermark, "2026-12-10T07:50:00Z")
+
+        batch2 = poller.poll_once()
+        self.assertEqual([r["key"] for r in batch2], ["kalshi:M2", "kalshi:M3"])
+        # Neither older updated_at nor changed_at without updated_at alters watermark.
+        self.assertEqual(poller.watermark, "2026-12-10T07:50:00Z")
+
+    def test_incremental_poller_drains_all_pages_with_equal_timestamps(self):
+        seen_queries = []
+        pages = {
+            1: {
+                "items": [
+                    {"source": "kalshi", "id": "M1", "updated_at": "2026-12-10T07:50:00Z"},
+                    {"source": "kalshi", "id": "M2", "updated_at": "2026-12-10T07:50:00Z"},
+                ],
+                "meta": {"page": 1, "page_size": 2, "total": 4, "total_pages": 2},
+                "_meta": {"as_of": "2026-12-10T07:51:00Z"},
+            },
+            2: {
+                "items": [
+                    {"source": "kalshi", "id": "M3", "updated_at": "2026-12-10T07:50:00Z"},
+                    {"source": "kalshi", "id": "M4", "updated_at": "2026-12-10T07:50:00Z"},
+                ],
+                "meta": {"page": 2, "page_size": 2, "total": 4, "total_pages": 2},
+                "_meta": {"as_of": "2026-12-10T07:51:00Z"},
+            },
+        }
+
+        def opener(request, timeout=None):
+            q = query(request.full_url)
+            seen_queries.append(q)
+            return FakeResponse(json.dumps(pages[int(q["page"])]).encode())
+
+        poller = self.mod.IncrementalMarketPoller(
+            source="kalshi",
+            initial_since="2026-12-10T07:45:00Z",
+            page_size=2,
+            overlap_seconds=1,
+            opener=opener,
+            sleep=lambda _: None,
+        )
+        rows = poller.poll_once()
+        self.assertEqual([r["key"] for r in rows], ["kalshi:M1", "kalshi:M2", "kalshi:M3", "kalshi:M4"])
+        self.assertEqual([q["page"] for q in seen_queries], ["1", "2"])
+        self.assertTrue(all(q["updated_since"] == "2026-12-10T07:45:00Z" for q in seen_queries))
+        self.assertEqual(poller.watermark, "2026-12-10T07:49:59Z")
+
+    def test_incremental_poller_does_not_commit_etag_or_watermark_on_callback_failure(self):
+        sent_etags = []
+        page_payload = {
+            "items": [
+                {"source": "kalshi", "id": "M1", "updated_at": "2026-12-10T07:50:00Z"},
+                {"source": "kalshi", "id": "M2", "updated_at": "2026-12-10T07:50:05Z"},
+            ],
+            "_meta": {"as_of": "2026-12-10T07:51:00Z"},
+        }
+
+        def opener(request, timeout=None):
+            inm = request.get_header("If-none-match")
+            sent_etags.append(inm)
+            if inm == 'W/"p1"':
+                raise HTTPError(
+                    request.full_url, 304, "Not Modified", {"ETag": 'W/"p1"'}, io.BytesIO(b"")
+                )
+            return FakeResponse(json.dumps(page_payload).encode(), headers={"ETag": 'W/"p1"'})
+
+        poller = self.mod.IncrementalMarketPoller(
+            source="kalshi",
+            initial_since="2026-12-10T07:45:00Z",
+            overlap_seconds=1,
+            opener=opener,
+            sleep=lambda _: None,
+        )
+
+        # Fail on the second item's callback: neither watermark, ETag, nor M1's seen state may commit.
+        seen_in_failed_attempt = []
+
+        def flaky_cb(record):
+            seen_in_failed_attempt.append(record["key"])
+            if record["key"] == "kalshi:M2":
+                raise RuntimeError("downstream write failed")
+
+        with self.assertRaises(RuntimeError):
+            poller.poll_once(process_item=flaky_cb)
+
+        self.assertEqual(seen_in_failed_attempt, ["kalshi:M1", "kalshi:M2"])
+        self.assertEqual(poller.watermark, "2026-12-10T07:45:00Z")
+
+        # Retry: must NOT send W/"p1" (would trigger 304 with 0 deliveries); both rows must arrive.
+        delivered = []
+        rows = poller.poll_once(process_item=delivered.append)
+        self.assertEqual(sent_etags, [None, None])
+        self.assertEqual([r["key"] for r in rows], ["kalshi:M1", "kalshi:M2"])
+        self.assertEqual([r["key"] for r in delivered], ["kalshi:M1", "kalshi:M2"])
+        self.assertEqual(poller.watermark, "2026-12-10T07:50:04Z")
 
 
 @unittest.skipUnless(os.environ.get("PDATA_LIVE"), "set PDATA_LIVE=1 to hit the live API")

@@ -9,10 +9,12 @@ Demonstrates two distinct, contract-accurate patterns without conflating them:
   ``503`` with bounded exponential backoff, and emit ``pdata_url``,
   ``quote_tier``, and ``as_of``.
 - Pattern B (Incremental List Polling): poll
-  ``GET /api/v1/markets?updated_since=...`` with inclusive-watermark overlap
-  and deduplication, advancing the watermark only after processing a successful
-  page, sending ``If-None-Match`` only on identical cacheable requests, and
-  handling ``304 Not Modified`` and legitimate empty pages normally.
+  ``GET /api/v1/markets?updated_since=...`` with full rows (so ``updated_at`` is
+  present), drain all pages from a fixed starting watermark, deduplicate
+  inclusive-watermark overlap, commit the monotonic watermark and URL-specific
+  ``ETag`` only after all callbacks succeed, send ``If-None-Match`` only on
+  identical cacheable requests, and handle ``304 Not Modified`` and legitimate
+  empty pages normally.
 
 Run: ``python examples/poll_watchlist.py``
 """
@@ -50,13 +52,8 @@ def backoff_delay(
     return min(base * (2**attempt), cap)
 
 
-def chunk_batch_keys(
-    keys: Sequence[str],
-    *,
-    max_keys: int = MAX_BATCH_KEYS,
-    max_chars: int = MAX_BATCH_IDS_CHARS,
-) -> list[list[str]]:
-    """Split ``source:market_id`` keys respecting 50-key and 12,000-char limits."""
+def normalize_batch_keys(keys: Sequence[str]) -> list[str]:
+    """Strip surrounding whitespace and deduplicate ``source:market_id`` keys."""
     seen: set[str] = set()
     unique_keys: list[str] = []
     for raw_key in keys:
@@ -64,6 +61,17 @@ def chunk_batch_keys(
         if key and key not in seen:
             seen.add(key)
             unique_keys.append(key)
+    return unique_keys
+
+
+def chunk_batch_keys(
+    keys: Sequence[str],
+    *,
+    max_keys: int = MAX_BATCH_KEYS,
+    max_chars: int = MAX_BATCH_IDS_CHARS,
+) -> list[list[str]]:
+    """Split ``source:market_id`` keys respecting 50-key and 12,000-char limits."""
+    unique_keys = normalize_batch_keys(keys)
 
     chunks: list[list[str]] = []
     current: list[str] = []
@@ -71,6 +79,8 @@ def chunk_batch_keys(
 
     for key in unique_keys:
         encoded_key_len = len(quote(key, safe=""))
+        if encoded_key_len > max_chars:
+            raise ValueError(f"Single batch key exceeds {max_chars} chars: {key!r}")
         # Comma becomes "%2C" (3 chars) in query-string encoding.
         added_len = encoded_key_len if not current else 3 + encoded_key_len
         if current and (len(current) >= max_keys or current_encoded_len + added_len > max_chars):
@@ -78,8 +88,6 @@ def chunk_batch_keys(
             current = [key]
             current_encoded_len = encoded_key_len
         else:
-            if encoded_key_len > max_chars:
-                raise ValueError(f"Single batch key exceeds {max_chars} chars: {key!r}")
             current.append(key)
             current_encoded_len += added_len
 
@@ -143,13 +151,16 @@ def refresh_watchlist(
 
     Returns ``(snapshots, active_keys)``.
     """
+    normalized_keys = normalize_batch_keys(watchlist_keys)
     snapshots: list[dict[str, Any]] = []
     missing: set[str] = set()
 
-    for chunk in chunk_batch_keys(watchlist_keys):
+    for chunk in chunk_batch_keys(normalized_keys):
         body = _batch_with_backoff(client, chunk, max_retries=max_retries, sleep=sleep)
         as_of = (body.get("_meta") or {}).get("as_of")
-        missing.update(body.get("not_found") or [])
+        missing.update(
+            k.strip() for k in (body.get("not_found") or []) if isinstance(k, str) and k.strip()
+        )
 
         for row in body.get("items") or []:
             snapshots.append(
@@ -163,16 +174,25 @@ def refresh_watchlist(
                 }
             )
 
-    active_keys = [k for k in watchlist_keys if k not in missing]
+    active_keys = [k for k in normalized_keys if k not in missing]
     return snapshots, active_keys
 
 
 # ── Pattern B: Incremental List Polling ─────────────────────────────────────
 
 
-def _row_timestamp(row: dict[str, Any]) -> str | None:
-    """In view=lean, changed_at is populated when updated_at is omitted."""
-    return row.get("updated_at") or row.get("changed_at")
+def _parse_utc(ts: str) -> datetime:
+    parsed = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def _format_utc(dt: datetime) -> str:
+    utc = dt.astimezone(timezone.utc)
+    if utc.microsecond:
+        return utc.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    return utc.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _get_conditional_json(
@@ -213,10 +233,13 @@ def _get_conditional_json(
 class IncrementalMarketPoller:
     """Pattern B: poll ``GET /api/v1/markets?updated_since=...`` safely.
 
-    - Sends ``If-None-Match`` only when repeating the exact same cacheable URL.
+    - Requests full rows (``view="full"``) so ``updated_at`` is always present.
+    - Drains all pages from a fixed starting ``updated_since`` before advancing.
+    - Sends ``If-None-Match`` only when repeating an identical cacheable URL.
     - Handles ``304 Not Modified`` and empty pages without errors.
-    - Deduplicates inclusive-watermark boundary rows by ``(source:id, ts)``.
-    - Advances ``updated_since`` only AFTER processing a successful page.
+    - Deduplicates inclusive-watermark boundary rows by ``(source:id, updated_at)``.
+    - Commits monotonic ``updated_since`` and URL-specific ``ETag`` only AFTER
+      all pages and callbacks succeed.
     """
 
     def __init__(
@@ -240,17 +263,17 @@ class IncrementalMarketPoller:
         self._opener = opener
         self._sleep = sleep
 
-        # Cache ETag strictly per identical request URL.
-        self._last_url: str | None = None
-        self._last_etag: str | None = None
-        # Track last-seen timestamp per market key to deduplicate inclusive overlap.
-        self._seen_at: dict[str, str] = {}
+        # Cache ETag and body strictly per identical request URL.
+        self._etags: dict[str, str] = {}
+        self._page_cache: dict[str, dict[str, Any]] = {}
+        # Track last-seen updated_at per market key to deduplicate inclusive overlap.
+        self._seen_at: dict[str, datetime] = {}
 
-    def _build_url(self, page: int = 1) -> str:
+    def _build_url(self, page: int = 1, *, since: str | None = None) -> str:
         params: list[tuple[str, str]] = [
-            ("updated_since", self.watermark),
+            ("updated_since", since if since is not None else self.watermark),
             ("sort", "updated_at"),
-            ("view", "lean"),
+            ("view", "full"),
             ("page", str(page)),
             ("page_size", str(self.page_size)),
         ]
@@ -264,62 +287,103 @@ class IncrementalMarketPoller:
         self,
         process_item: Callable[[dict[str, Any]], None] | None = None,
     ) -> list[dict[str, Any]]:
-        """Poll one incremental page; advance watermark only after processing."""
-        url = self._build_url(page=1)
-        # Only reuse ETag when the exact request URL is identical.
-        etag_to_send = self._last_etag if url == self._last_url else None
+        """Drain all incremental pages; commit watermark and ETag after callbacks."""
+        start_watermark = self.watermark
+        start_dt = _parse_utc(start_watermark)
 
-        status, body, new_etag = _get_conditional_json(
-            url,
-            etag=etag_to_send,
-            opener=self._opener,
-            sleep=self._sleep,
-        )
-        self._last_url = url
-        if new_etag is not None:
-            self._last_etag = new_etag
-
-        if status == 304 or body is None:
-            return []
-
-        items = body.get("items") or []
-        if not items:
-            # Legitimate empty page: no updates since watermark.
-            return []
-
-        as_of = (body.get("_meta") or {}).get("as_of")
         accepted: list[dict[str, Any]] = []
-        max_ts: str | None = None
+        pending_etags: dict[str, str] = {}
+        pending_cache: dict[str, dict[str, Any]] = {}
+        pending_seen: dict[str, datetime] = {}
+        max_updated_dt: datetime | None = None
 
-        for row in items:
-            key = f"{row['source']}:{row['id']}"
-            ts = _row_timestamp(row)
-            if ts is not None and self._seen_at.get(key) == ts:
-                continue
+        page = 1
+        while True:
+            url = self._build_url(page=page, since=start_watermark)
+            etag_to_send = self._etags.get(url)
 
-            record = {
-                "key": key,
-                "question": row.get("question"),
-                "probability": row.get("probability"),
-                "quote_tier": row.get("quote_tier"),
-                "pdata_url": row.get("pdata_url"),
-                "as_of": as_of,
-                "row_ts": ts,
-            }
-            if process_item is not None:
-                process_item(record)
-            accepted.append(record)
+            status, body, new_etag = _get_conditional_json(
+                url,
+                etag=etag_to_send,
+                opener=self._opener,
+                sleep=self._sleep,
+            )
+            if status == 304:
+                effective_etag = new_etag or etag_to_send
+                if effective_etag is not None:
+                    pending_etags[url] = effective_etag
+                body = self._page_cache.get(url)
+                if body is None:
+                    break
+            else:
+                if body is None:
+                    break
+                if new_etag is not None:
+                    pending_etags[url] = new_etag
+                    pending_cache[url] = body
 
-            if ts is not None:
-                self._seen_at[key] = ts
-                if max_ts is None or ts > max_ts:
-                    max_ts = ts
+            items = body.get("items") or []
+            if not items:
+                break
 
-        # Advance watermark ONLY after all rows on the page succeeded.
-        if max_ts is not None:
-            parsed = datetime.fromisoformat(max_ts.replace("Z", "+00:00"))
-            next_since = parsed - timedelta(seconds=self.overlap_seconds)
-            self.watermark = next_since.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            as_of = (body.get("_meta") or {}).get("as_of")
+            for row in items:
+                key = f"{row['source']}:{row['id']}"
+                ts_str = row.get("updated_at")
+                ts_dt = _parse_utc(ts_str) if isinstance(ts_str, str) and ts_str else None
+                if ts_dt is not None:
+                    if max_updated_dt is None or ts_dt > max_updated_dt:
+                        max_updated_dt = ts_dt
+                    prev_dt = pending_seen.get(key) or self._seen_at.get(key)
+                    if prev_dt is not None and ts_dt <= prev_dt:
+                        continue
+
+                record = {
+                    "key": key,
+                    "question": row.get("question"),
+                    "probability": row.get("probability"),
+                    "quote_tier": row.get("quote_tier"),
+                    "pdata_url": row.get("pdata_url"),
+                    "as_of": as_of,
+                    "row_ts": ts_str,
+                }
+                if process_item is not None:
+                    process_item(record)
+                accepted.append(record)
+
+                if ts_dt is not None:
+                    pending_seen[key] = ts_dt
+
+            meta = body.get("meta") or {}
+            effective_page_size = int(meta.get("page_size") or self.page_size)
+            if len(items) < effective_page_size:
+                break
+            if meta.get("total_counted") is not False:
+                total = meta.get("total")
+                if total is not None and page * effective_page_size >= int(total):
+                    break
+                total_pages = meta.get("total_pages")
+                if total is None and total_pages is not None and page >= int(total_pages):
+                    break
+            page += 1
+
+        # Commit seen map, monotonic watermark, and URL-specific ETags ONLY after
+        # all pages and user callbacks succeed.
+        self._seen_at.update(pending_seen)
+
+        next_watermark = start_watermark
+        if max_updated_dt is not None:
+            candidate_dt = max_updated_dt - timedelta(seconds=self.overlap_seconds)
+            if candidate_dt > start_dt:
+                next_watermark = _format_utc(candidate_dt)
+        self.watermark = next_watermark
+
+        if next_watermark == start_watermark:
+            self._etags.update(pending_etags)
+            self._page_cache.update(pending_cache)
+        else:
+            self._etags.clear()
+            self._page_cache.clear()
 
         return accepted
 

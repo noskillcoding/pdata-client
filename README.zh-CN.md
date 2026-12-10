@@ -2,7 +2,7 @@
 
 # pdata-client（事件概率与群体预测开放数据客户端）
 
-**[pdata.world](https://pdata.world)** 是一个**严格只读、免注册、零账号（无需 API Key）**的开放数据聚合接口与 Python 客户端，面向宏观经济研究、AI 基准评测与群体预测（crowd forecasting）校准分析。平台在统一 Schema 下聚合全球 14 个公开事件预测平台（Polymarket、Kalshi、Manifold、Myriad、Limitless、Predict、Opinion、Gemini、Hyperliquid、MNX、Seer、XO Market、Polymarket US、Crypto.com）的隐含概率、时间序列与结算结果，聚合数据以 **CC BY 4.0** 协议公开发布（API `2.23.0`）。
+**[pdata.world](https://pdata.world)** 是一个**严格只读、免注册、零账号（无需 API Key）**的开放数据聚合接口与 Python 客户端，面向宏观经济研究、AI 基准评测与群体预测（crowd forecasting）校准分析。平台在统一 Schema 下聚合全球 14 个公开事件预测平台（Polymarket、Kalshi、Manifold、Myriad、Limitless、Predict、Opinion、Gemini、Hyperliquid、MNX、Seer、XO Market、Polymarket US、Crypto.com）的隐含概率、时间序列与结算结果，聚合数据以 **CC BY 4.0** 协议公开发布（API `2.24.0`）。
 
 - 仅用于研究、概率校准与只读检索，不提供任何交易执行或账户功能。
 - Python 客户端仅依赖标准库（`urllib` + `json` + `gzip`），支持 Python 3.9+。

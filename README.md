@@ -39,7 +39,7 @@ its User-Agent. Pass `user_agent=` to name your own project.
 
 ## What the client covers
 
-API 2.23.0 serves REST at `https://api.pdata.world/api/v1` with no API key or signup.
+API 2.24.0 serves REST at `https://api.pdata.world/api/v1` with no API key or signup.
 
 | Method | API operation | What it returns |
 |---|---|---|

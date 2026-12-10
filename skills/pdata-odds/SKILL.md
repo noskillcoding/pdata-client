@@ -1,100 +1,86 @@
 ---
 name: pdata-odds
-description: >-
-  Find and cite read-only prediction-market odds, probabilities, price history,
-  cross-venue price gaps, resolution rules, and settled results across 14 public
-  venues (Polymarket, Kalshi, Manifold, Myriad, Limitless, Predict, Opinion,
-  Gemini, Hyperliquid, MNX, Seer, XO Market, Polymarket US, Crypto.com) via
-  pdata.world. Use when a user asks about market odds, implied probabilities,
-  forecast calibration, or event outcomes. Do not use for placing orders,
-  wallet signing, account trading, or financial advice.
+description: Fetch and cite live prediction-market odds, cross-venue spreads, price history, volume, and resolution rules across Polymarket, Kalshi, Manifold, and 11 other venues via pdata.world (read-only data; not for trading or order execution).
 metadata:
   author: pdata.world
 ---
 
 # Prediction-market odds with pdata
 
-Use pdata to retrieve read-only odds, price history, resolution rules, and
-settled results across 14 public venues. Match the venue, question, outcome, and
-resolution rules before quoting. Always fetch fresh data before quoting.
+Fetch fresh data before quoting odds. Match venue, question, outcome, and
+resolution rules before comparing markets.
+
+## Citation rules
+
+- Cite **pdata.world** (CC BY 4.0 aggregation) with the UTC data time and the
+  item's human `pdata_url` (e.g. `https://pdata.world/events/polymarket/31552`)
+  or `_meta.cite_as` — never `api.pdata.world` URLs in user-facing answers.
+- Keep the MCP tool's `Source:` line or Markdown brief citation when relaying
+  results, and label any non-firm `quote_tier`.
 
 ## MCP
 
-Connect to `https://api.pdata.world/mcp` over Streamable HTTP. No key or
-account is required. API 2.23.0 exposes 20 read-only tools. Call `tools/list`
-for the input schemas.
+Connect to `https://api.pdata.world/mcp` over Streamable HTTP (no API key).
+The server exposes 20 read-only tools (`tools/list` for schemas):
 
-- Find IDs with `search_suggest(q)`, then follow the hit's `event_path`.
-  Use `list_events` and `list_markets` for filtered results.
-- Read compact event data with `get_event_brief`. Check `outcomes_total`
-  against the returned outcomes. Use `get_event` for full markets and
-  `get_market` for a specific price, live `quote` (when active on hot sets,
-  `price_source="hot_quote"`), or archived result.
-- Use `get_markets` for up to 50 listing rows by `source:market_id`
-  (REST also exposes `/events/batch` for up to 50 `source:event_id` keys).
-- Use `compare_pairs` for matched prices across any two public venues
-  (defaults to Polymarket and Kalshi; pass `left` and `right` for other pairs).
-  Read `resolution_diff`, `match_confidence`, both sets of rules, and compare
-  observation times.
-- Use `get_event_history` for price and 24-hour volume by market, and
-  `get_status` for venue clocks, `capabilities`, `observed_coverage`, and
-  `hot_set_freshness`.
-- For research, call `search(query)` for event IDs, titles, and links, then
-  `fetch(id)` for a Markdown brief and its citation.
+- **Find:** `search_suggest(q)` for event/market IDs (`event_path`), or
+  `list_events` / `list_markets` / `closing_soon` / `list_countries` for
+  filtered listings (default `view=lean`; pass `view=full` for rules).
+- **Read:** `get_event_brief` for compact JSON, `get_event` for full markets,
+  `get_market` for one market's live `quote` (`price_source="hot_quote"`) or
+  archived record, and `get_markets` for up to 50 `source:market_id` keys.
+- **Compare & history:** `compare_pairs` for firm-quoted pairs across any two
+  public venues (`left`, `right`; read `resolution_diff` and both rules),
+  `get_event_similar` for neighbors, and `get_event_history` for price/volume
+  series.
+- **News, map & status:** `list_news_movers`, `news_movers_by_category`,
+  `map_heat`, `map_timeline`, `get_summary`, and `get_status` (venue clocks,
+  `observed_coverage`, `hot_set_freshness`).
+- **Research:** `search(query)` for event IDs/links and `fetch(id)` for a
+  Markdown brief.
 
-Use `page` and `page_size` on `list_events`, `list_markets`, and
-`list_news_movers`. Use `limit` on `closing_soon`, `search_suggest`,
-`list_countries`, `get_event_similar`, and `compare_pairs`, and `markets_limit`
-on `get_event` and `get_event_history`. On `closing_soon`, `status=open`
-aliases `status=closing-soon` (open within 36h) rather than arbitrary future
-`active=true` markets. Event and market list tools and `closing_soon` default to
-lean rows; pass `view=full` for more fields.
+Pagination: `page`/`page_size` on `list_events`, `list_markets`,
+`list_news_movers`; `limit` on `closing_soon`, `search_suggest`,
+`list_countries`, `get_event_similar`, `compare_pairs`; `markets_limit` on
+`get_event` and `get_event_history`.
 
-## REST & curl fallback
+## REST and Markdown fallback
 
-If MCP is unavailable, send GET requests to `https://api.pdata.world/api/v1`
-(no auth):
+Send GET requests to `https://api.pdata.world/api/v1`:
 
-```sh
-curl 'https://api.pdata.world/api/v1/search/suggest?q=fed+rate+cut&limit=5'
-curl 'https://api.pdata.world/api/v1/markets?closed=false&search=fed+rate+cut&page_size=5&view=lean'
-curl 'https://api.pdata.world/api/v1/events/polymarket/31552/brief?format=md'
-curl 'https://api.pdata.world/api/v1/events/batch?ids=polymarket:31552&include_markets=true'
-curl 'https://api.pdata.world/api/v1/markets/batch?ids=polymarket:561261'
-curl 'https://api.pdata.world/api/v1/compare/pairs?left=polymarket&right=kalshi&limit=5'
-curl 'https://api.pdata.world/api/v1/status'
-```
+- Search: `/search/suggest?q=fed+rate+cut&limit=5`
+- Filter: `/markets?closed=false&search=fed+rate+cut&page_size=5&view=lean`
+- Brief: `/events/{source}/{id}/brief?format=md` (or `Accept: text/markdown`,
+  or `https://pdata.world/events/{source}/{id}.md`)
+- Batch: `/markets/batch?ids={source}:{market_id},...` and
+  `/events/batch?ids={source}:{event_id},...` (up to 50 keys)
+- History & clocks: `/events/{source}/{id}/history?range=7d&market_id={market_id}`
+  and `/status`
 
-- `/events/{source}/{id}/brief` accepts `?format=md` (or `Accept: text/markdown`);
-  the site also serves `https://pdata.world/events/{source}/{id}.md`.
-- REST list endpoints default to full rows; pass `view=lean` for compact rows.
-  On paged lists, `limit` aliases `page_size` (give both the same value if both
-  are passed). A false `meta.total_counted` means the total was skipped.
-- `/markets/batch` and `/events/batch` accept up to 50 `source:id` keys (max
-  12,000 query chars) and return missing keys in `not_found`.
+## Bulk exports and read-only SQL
 
-## Prices, clocks, and concise citation
+- Nightly exports at `https://api.pdata.world/bulk/index.json`: `.jsonl.gz`
+  for all 4 datasets (`markets-open`, `events-open`, `resolved`,
+  `resolved-markets`) and ZSTD `.parquet` for the 3 flat tables.
+- Read-only Postgres (`pg.pdata.world`, port `6433`, db `pdata_new`, user
+  `pdata_readonly`, 5s timeout): query `pdata_public.events`, `markets`,
+  `source_stats`, `source_status`, `resolved_markets`, plus
+  `market_snapshots`, `market_snapshots_daily`, and `market_status_log`.
 
-- `probability` is a 0–1 fraction (multiply by 100 for %). Volume is in USD on
-  every venue except Manifold, which uses play-money mana.
-- Check `quote_tier` before quoting and label non-firm prices by tier (e.g.
-  `indicative`, `thin`, `one_sided`, `stale`). Report missing prices as
-  unavailable. On closed markets, read the settled result separately from the
-  last recorded price.
-- When `price_source` is supplied, read `quote.probability` for `hot_quote` or
-  the row's `probability` for `bulk_row`.
-- `_meta.as_of` is response time; `_meta.data_as_of` is stored write time when
-  available; row `changed_at` dates the last material change and `checked_at`
-  gives the census start time. Use `_meta.venues` or `/status` for cycle period
-  and coverage.
-- Keep citations concise: use `_meta.cite_as` when present, credit
-  `pdata.world` (CC BY 4.0), state venue, question, outcome, price, tier (if
-  non-firm), and UTC timestamp, and link `pdata_url` or `_meta.canonical_url`.
+## Prices and clocks
+
+- `probability` is 0–1 (multiply by 100 for %). Volume is USD on every venue
+  except Manifold (play-money mana).
+- Read `quote_tier` before quoting (`firm`, `indicative`, `thin`, `one_sided`,
+  `stale`, `empty`, `unknown`, `untraded`, `settled`) and label non-firm
+  prices. Check `quotable`, `price_basis`, `price_source`, and read closed
+  market `result` separately from last recorded price.
+- `_meta.data_as_of` dates stored data; `_meta.as_of` dates the response;
+  `_meta.venues` and `/status` give each venue's completed cycle and coverage.
 
 ## Limits
 
-Send a descriptive `User-Agent`. Published rate limit: 50 req/s per IP (bursts
-to 100). Respect `Retry-After` on `429` or `503`. Use
-[bulk files](https://api.pdata.world/bulk/) for whole tables. See
-[OpenAPI](https://api.pdata.world/openapi.json) and the
+Send a descriptive `User-Agent`. Rate limit is 50 req/s per IP (burst 100);
+respect `Retry-After` on 429/503 and use bulk files for full-table scans.
+See [OpenAPI](https://api.pdata.world/openapi.json) and the
 [agent guide](https://pdata.world/agents.md).
