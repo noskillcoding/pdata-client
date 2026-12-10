@@ -30,13 +30,17 @@ class ManifestTests(unittest.TestCase):
 
     def test_versions_match_the_package(self):
         self.assertEqual(_load(".claude-plugin/plugin.json")["version"], self.version)
+        marketplace = _load(".claude-plugin/marketplace.json")
+        self.assertEqual(marketplace["version"], self.version)
+        self.assertEqual(marketplace["plugins"][0]["version"], self.version)
         self.assertEqual(_load("gemini-extension.json")["version"], self.version)
 
     def test_every_manifest_points_at_the_hosted_server(self):
         claude = _load(".mcp.json")["mcpServers"]["pdata"]
         gemini = _load("gemini-extension.json")["mcpServers"]["pdata"]
         self.assertEqual((claude["type"], claude["url"]), ("http", MCP_URL))
-        self.assertEqual((gemini["type"], gemini["url"]), ("http", MCP_URL))
+        self.assertEqual(gemini.get("httpUrl"), MCP_URL)
+        self.assertNotIn("url", gemini)
 
     def test_names_line_up(self):
         plugin = _load(".claude-plugin/plugin.json")["name"]
@@ -44,10 +48,9 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(entry["name"], plugin)
         self.assertEqual(entry["source"], "./")
         self.assertEqual(_load("gemini-extension.json")["name"], plugin)
-        skill = (ROOT / "skills" / "pdata-prediction-markets" / "SKILL.md").read_text(
-            encoding="utf-8"
-        )
-        self.assertTrue(skill.startswith("---\nname: pdata-prediction-markets\n"))
+        skill = (ROOT / "skills" / "pdata-odds" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertTrue(skill.startswith("---\nname: pdata-odds\n"))
+        self.assertNotIn("top_movers", skill)
 
 
 if __name__ == "__main__":

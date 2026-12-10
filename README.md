@@ -1,8 +1,11 @@
+[English](README.md) | [简体中文](README.zh-CN.md)
+
 # pdata-client
 
 Python client, AI-assistant plugins and sample data for **[pdata.world](https://pdata.world)**,
-a free, read-only API for prediction-market data from 12 venues. It covers Polymarket, Kalshi,
-Manifold, Myriad, Limitless, Predict, Opinion, Gemini, Hyperliquid, MNX, Seer and XO Market.
+a free, read-only API for prediction-market data from 14 venues. It covers Polymarket, Kalshi,
+Manifold, Myriad, Limitless, Predict, Opinion, Gemini, Hyperliquid, MNX, Seer, XO Market,
+Polymarket US and Crypto.com.
 
 ```bash
 pip install pdata-client
@@ -36,7 +39,7 @@ its User-Agent. Pass `user_agent=` to name your own project.
 
 ## What the client covers
 
-API 2.18.0 serves REST at `https://api.pdata.world/api/v1` with no API key or signup.
+API 2.23.0 serves REST at `https://api.pdata.world/api/v1` with no API key or signup.
 
 | Method | API operation | What it returns |
 |---|---|---|
@@ -45,21 +48,23 @@ API 2.18.0 serves REST at `https://api.pdata.world/api/v1` with no API key or si
 | `markets_batch(ids)` | `GET /markets/batch` | Up to 50 markets by `source:market_id`, with missing keys in `not_found` |
 | `top_movers(...)`, `closing_soon(...)` | `GET /markets/top-movers`, `/markets/closing-soon` | Large 24-hour price changes or upcoming closes |
 | `events(**filters)`, `iter_events(...)` | `GET /events` | Events that group the markets of a question |
+| `events_batch(ids, ...)` | `GET /events/batch` | Up to 50 events by `source:event_id`, with optional `include_markets=True` |
 | `event(source, id)` | `GET /events/{source}/{id}` | One event with its markets or archived results |
-| `event_brief(source, id, format="md")` | `GET /events/{source}/{id}/brief` | A compact event brief, as Markdown or JSON |
+| `event_brief(source, id, format="md")` | `GET /events/{source}/{id}/brief` | A compact event brief, as JSON or Markdown (`"md"` / `"markdown"`) |
 | `event_history(source, id, range=...)` | `GET /events/{source}/{id}/history` | Price and 24-hour volume series for `24h`, `7d`, `30d` or `all` |
 | `similar_events(source, id)` | `GET /events/{source}/{id}/similar` | Similar events |
-| `compare_pairs(...)` | `GET /compare/pairs` | Matched Polymarket and Kalshi questions with firm prices |
+| `compare_pairs(left=..., right=...)` | `GET /compare/pairs` | Matched questions across any two public venues with `resolution_diff` and `match_confidence` |
 | `search(q)` | `GET /search/suggest` | Events and markets by title |
-| `status()` | `GET /status` | API version and venue clocks for all 12 venues |
+| `status()` | `GET /status` | API version, clocks, `capabilities`, `observed_coverage` and `hot_set_freshness` for all 14 venues |
 | `summary()` | `GET /summary` | Per-venue counts and 24-hour volume |
 | `news_movers(...)` | `GET /news/movers` | Stories grouped from qualifying price moves |
 | `bulk_index()`, `iter_bulk(kind)` | `/bulk/` | Nightly files, streamed without saving |
 
 ```python
-status = pd.status()  # status["venues"]["kalshi"]["checked_at"]
+status = pd.status()  # status["venues"]["kalshi"]["observed_coverage"]
 batch = pd.markets_batch(["polymarket:561261"])
-brief = pd.event_brief("polymarket", "31552", format="md")
+ev_batch = pd.events_batch(["polymarket:31552"], include_markets=True, markets_limit=5)
+brief = pd.event_brief("polymarket", "31552", format="md")  # or format="markdown"
 history = pd.event_history("polymarket", "31552", range="7d",
                            interval="1d", max_points=7, markets_limit=1)
 pairs = pd.compare_pairs(left="polymarket", right="kalshi", limit=1)
@@ -75,16 +80,18 @@ when available. Label non-firm prices with their tier. Where present, `_meta.ven
 gives the latest completed cycle's `checked_at`, typical `cycle_period_s` and census
 `coverage` by venue.
 
-JSON methods return the decoded response unchanged. A Markdown brief returns a string.
-API errors raise `PdataError` with a `code` and `message`. See the
-[API reference](https://api.pdata.world/docs) and [OpenAPI](https://api.pdata.world/openapi.json).
+JSON methods return the decoded response unchanged. A Markdown brief (`format="md"` or
+`format="markdown"`) returns a string. API errors raise `PdataError` with a `code` and
+`message`. See the [API reference](https://api.pdata.world/docs) and
+[OpenAPI](https://api.pdata.world/openapi.json).
 
-Runnable examples include [`quickstart.py`](https://github.com/noskillcoding/pdata-client/blob/main/examples/quickstart.py) and
+Runnable examples include [`quickstart.py`](https://github.com/noskillcoding/pdata-client/blob/main/examples/quickstart.py),
+[`poll_watchlist.py`](https://github.com/noskillcoding/pdata-client/blob/main/examples/poll_watchlist.py), and
 [`resolved_archive.py`](https://github.com/noskillcoding/pdata-client/blob/main/examples/resolved_archive.py).
 
 ## The MCP server and the assistant plugins
 
-pdata.world hosts a read-only MCP server with 21 tools at `https://api.pdata.world/mcp`
+pdata.world hosts a read-only MCP server with 20 tools at `https://api.pdata.world/mcp`
 over Streamable HTTP. It needs no API key or sign-in. The official MCP registry lists
 the server as `world.pdata/mcp`.
 
@@ -111,9 +118,9 @@ See the Connect section of the [agent guide](https://pdata.world/agents.md) for 
   `claude plugin marketplace add noskillcoding/pdata-client` followed by
   `claude plugin install pdata@pdata-world`.
 - **Gemini CLI** — `gemini extensions install https://github.com/noskillcoding/pdata-client`
-  adds the same server and skill.
+  adds the Streamable HTTP server (`httpUrl`) and auto-discovers `skills/pdata-odds/SKILL.md`.
 - **Skill installer** — `npx skills add noskillcoding/pdata-client` discovers
-  [`pdata-prediction-markets`](https://github.com/noskillcoding/pdata-client/blob/main/skills/pdata-prediction-markets/SKILL.md).
+  [`pdata-odds`](https://github.com/noskillcoding/pdata-client/blob/main/skills/pdata-odds/SKILL.md).
 
 ## What is in this repository
 
@@ -183,7 +190,8 @@ pdata.world is independent and has no affiliation with the venues it tracks.
 ## Releasing
 
 Keep the version in [`src/pdata/_version.py`](https://github.com/noskillcoding/pdata-client/blob/main/src/pdata/_version.py),
-[`.claude-plugin/plugin.json`](https://github.com/noskillcoding/pdata-client/blob/main/.claude-plugin/plugin.json) and
+[`.claude-plugin/plugin.json`](https://github.com/noskillcoding/pdata-client/blob/main/.claude-plugin/plugin.json),
+[`.claude-plugin/marketplace.json`](https://github.com/noskillcoding/pdata-client/blob/main/.claude-plugin/marketplace.json) and
 [`gemini-extension.json`](https://github.com/noskillcoding/pdata-client/blob/main/gemini-extension.json) in sync. A push of a matching
 `v<version>` tag triggers [`publish.yml`](https://github.com/noskillcoding/pdata-client/blob/main/.github/workflows/publish.yml), which builds
 the distributions, tests the wheel and uses PyPI trusted publishing.

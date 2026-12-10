@@ -1,6 +1,6 @@
 """A small Python client for pdata.world, the prediction-market data API.
 
-pdata.world collects prices, volumes and results from 12 venues and serves
+pdata.world collects prices, volumes and results from 14 venues and serves
 them through one read-only API. No key, no signup.
 The data is published under CC BY 4.0: use it, and credit pdata.world.
 

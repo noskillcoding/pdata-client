@@ -40,6 +40,8 @@ VENUES = (
     "mnx",
     "seer",
     "xo",
+    "polymarket_us",
+    "crypto_com",
 )
 BULK_KINDS = ("markets-open", "events-open", "resolved", "resolved-markets")
 
@@ -48,8 +50,54 @@ MAX_PAGE_SIZE = 200
 _RETRY_STATUSES = frozenset({429, 500, 502, 503, 504})
 
 JSON = dict[str, Any]
+Venue = Literal[
+    "polymarket",
+    "kalshi",
+    "manifold",
+    "myriad",
+    "limitless",
+    "predict",
+    "opinion",
+    "gemini",
+    "hyperliquid",
+    "mnx",
+    "seer",
+    "xo",
+    "polymarket_us",
+    "crypto_com",
+]
 View = Literal["lean", "full"]
 HistoryInterval = Literal["auto", "1d"]
+
+
+class VenueCapabilities(TypedDict, total=False):
+    quote_kind: str
+    quote_bases: list[str]
+    stores_bid_ask: bool
+    stores_last_trade: bool
+    per_market_volume: bool
+    volume_24h_source: str
+    volume_24h_unavailable: bool
+    is_play_money: bool
+    has_authoritative_close_time: bool
+
+
+class VenueObservedCoverage(TypedDict, total=False):
+    open_markets: int
+    priced_pct: float | None
+    book_pct: float | None
+    volume_pct: float | None
+    open_interest_pct: float | None
+    observed_at: str | None
+    stale: bool
+
+
+class HotSetFreshness(TypedDict, total=False):
+    p50_age_s: float | None
+    p95_age_s: float | None
+    published_markets: int
+    target_markets: int
+    observed_at: str | None
 
 
 class VenueClock(TypedDict, total=False):
@@ -58,7 +106,13 @@ class VenueClock(TypedDict, total=False):
     coverage: str | None
 
 
-class StatusVenue(VenueClock):
+class _StatusVenueOptional(VenueClock, total=False):
+    capabilities: VenueCapabilities | None
+    observed_coverage: VenueObservedCoverage | None
+    hot_set_freshness: HotSetFreshness | None
+
+
+class StatusVenue(_StatusVenueOptional):
     late: bool | None
     in_totals: bool
 
@@ -95,16 +149,64 @@ class MarketRow(TypedDict, total=False):
     pdata_url: str
 
 
+class EventRow(TypedDict, total=False):
+    """Common event listing fields. The wire row can carry additional fields."""
+
+    source: str
+    id: str
+    title: str
+    volume_24hr: float | None
+    end_date: str | None
+    closed: bool
+    pdata_url: str
+    markets: list[MarketRow]
+
+
 class MarketsBatchResponse(TypedDict):
     items: list[MarketRow]
     not_found: list[str]
     _meta: ResponseMeta
 
 
+class EventsBatchResponse(TypedDict):
+    items: list[EventRow]
+    not_found: list[str]
+    _meta: ResponseMeta
+
+
+class CompareResolutionDiffItem(TypedDict, total=False):
+    field: str
+    by_venue: dict[str, Any]
+    summary: str
+
+
+class CompareResolutionDiff(TypedDict, total=False):
+    has_material_diff: bool
+    end_date_gap_hours: float | None
+    resolution_sources: dict[str, str | None]
+    diffs: list[CompareResolutionDiffItem]
+
+
+class ComparePair(TypedDict, total=False):
+    """One cross-venue matched question. The wire row can carry additional fields."""
+
+    question: str
+    outcome: str | None
+    kind: str
+    left: JSON
+    right: JSON
+    gap: float
+    similarity: float
+    matched_outcomes: int
+    proposition_id: str | None
+    match_confidence: float | None
+    resolution_diff: CompareResolutionDiff | None
+
+
 class ComparePairsResponse(TypedDict):
     left: str
     right: str
-    pairs: list[JSON]
+    pairs: list[ComparePair]
     total: int
     matched: int
     method: str
@@ -313,6 +415,26 @@ class Client:
         """Every event matching ``filters``, page by page."""
         return self._iterate("/events", max_items, dict(filters, limit=limit, view=view))
 
+    def events_batch(
+        self,
+        ids: str | Sequence[str],
+        *,
+        include_markets: bool | None = None,
+        markets_limit: int | None = None,
+    ) -> EventsBatchResponse:
+        """Fetch up to 50 ``source:event_id`` keys as a sequence or CSV string.
+
+        Rows follow input order, with duplicates removed. Missing keys are
+        reported in ``not_found``. Set ``include_markets=True`` to attach each
+        event's child markets (bounded per event by ``markets_limit``).
+        """
+        return self.get(
+            "/events/batch",
+            ids=ids if isinstance(ids, str) else ",".join(ids),
+            include_markets=include_markets,
+            markets_limit=markets_limit,
+        )
+
     def event(self, source: str, event_id: str, markets_limit: int | None = None) -> JSON:
         """One event with its markets.
 
@@ -326,7 +448,9 @@ class Client:
         )
 
     @overload
-    def event_brief(self, source: str, event_id: str, *, format: Literal["md"]) -> str: ...
+    def event_brief(
+        self, source: str, event_id: str, *, format: Literal["md", "markdown"]
+    ) -> str: ...
 
     @overload
     def event_brief(
@@ -334,11 +458,11 @@ class Client:
     ) -> JSON: ...
 
     def event_brief(
-        self, source: str, event_id: str, *, format: Literal["md", "json"] = "json"
+        self, source: str, event_id: str, *, format: Literal["md", "markdown", "json"] = "json"
     ) -> JSON | str:
-        """A compact event brief, as JSON by default or Markdown with ``format="md"``."""
+        """A compact event brief, as JSON by default or Markdown with ``format="md"`` / ``"markdown"``."""
         path = f"/events/{_seg(source)}/{_seg(event_id)}/brief"
-        if format == "md":
+        if format in ("md", "markdown"):
             return self._get_text(path, format=format)
         return self.get(path, format=format)
 
@@ -383,13 +507,17 @@ class Client:
 
     def compare_pairs(
         self,
-        left: Literal["polymarket", "kalshi"] = "polymarket",
-        right: Literal["polymarket", "kalshi"] = "kalshi",
+        left: Venue | str = "polymarket",
+        right: Venue | str = "kalshi",
         limit: int | None = None,
         *,
         page_size: int | None = None,
     ) -> ComparePairsResponse:
-        """Matched Polymarket and Kalshi prices with the largest gaps first."""
+        """Matched questions across any two public venues, largest gaps first.
+
+        Pairs include ``proposition_id``, ``match_confidence`` and
+        ``resolution_diff`` when available.
+        """
         return self.get("/compare/pairs", left=left, right=right, limit=limit, page_size=page_size)
 
     # ── search, summary, news ───────────────────────────────────────────
@@ -399,7 +527,7 @@ class Client:
         return self.get("/search/suggest", q=q, limit=limit, page_size=page_size)
 
     def status(self) -> StatusResponse:
-        """API version, completed-cycle clocks, coverage and totals eligibility."""
+        """API version, completed-cycle clocks, capabilities, coverage and hot-set freshness."""
         return self.get("/status")
 
     def summary(self) -> JSON:

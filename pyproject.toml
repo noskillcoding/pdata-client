@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "pdata-client"
 dynamic = ["version"]
-description = "Python client for pdata.world, a free read-only API for prediction-market data from 12 venues."
+description = "Python client for pdata.world, a free read-only API for prediction-market data from 14 venues."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"

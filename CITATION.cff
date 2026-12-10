@@ -1,16 +1,17 @@
 cff-version: 1.2.0
 message: "If you use pdata.world data, please cite it as below."
 type: dataset
-title: "pdata.world: prediction-market prices, volumes and results from 12 venues"
-version: "0.2.0"
+title: "pdata.world: prediction-market prices, volumes and results from 14 venues"
+version: "0.3.0"
 authors:
   - name: "pdata.world"
     website: "https://pdata.world"
 abstract: >-
   Prices, 24-hour volume and results for prediction markets on Polymarket,
   Kalshi, Manifold, Myriad, Limitless, Predict, Opinion, Gemini, Hyperliquid,
-  MNX, Seer and XO Market, served through a read-only API, an MCP server,
-  nightly bulk files and a public read-only Postgres database.
+  MNX, Seer, XO Market, Polymarket US and Crypto.com, served through a
+  read-only API, an MCP server, nightly bulk files and a public read-only
+  Postgres database.
 doi: "10.5281/zenodo.23211610"
 identifiers:
   - type: doi
