@@ -294,7 +294,9 @@ class ClientTests(unittest.TestCase):
             hints = typing.get_type_hints(EventRow)
             self.assertEqual(hints["markets"], list[MarketRow] | None)
         else:
-            self.assertEqual(EventRow.__annotations__["markets"], "list[MarketRow] | None")
+            ann = EventRow.__annotations__["markets"]
+        ann_str = getattr(ann, "__forward_arg__", ann)
+        self.assertEqual(ann_str, "list[MarketRow] | None")
 
     def test_brief_supports_markdown_alias_identically_to_md(self):
         def answer(url):
