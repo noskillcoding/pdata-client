@@ -10,6 +10,7 @@ import io
 import json
 import os
 import unittest
+from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlsplit
 
@@ -17,6 +18,7 @@ from pdata_actor.fetch import (
     ApiError,
     InputError,
     PdataApi,
+    VENUES,
     event_page_url,
     fetch_events,
     normalize_input,
@@ -95,6 +97,12 @@ def detail(source, event_id, n):
 
 
 class InputTests(unittest.TestCase):
+    def test_store_venue_choices_match_runtime_validation(self):
+        schema_path = Path(__file__).resolve().parents[1] / ".actor" / "input_schema.json"
+        venue = json.loads(schema_path.read_text(encoding="utf-8"))["properties"]["venue"]
+        self.assertEqual(tuple(venue["enum"]), VENUES)
+        self.assertEqual(len(venue["enumTitles"]), len(VENUES))
+
     def test_defaults(self):
         self.assertEqual(
             normalize_input({}),
@@ -181,7 +189,12 @@ class FetchTests(unittest.TestCase):
         self.assertEqual(rows[0]["volumeUnit"], "USD")
 
     def test_new_venues_and_manifold_use_the_documented_units(self):
-        for venue, unit in (("xo", "USD"), ("manifold", "mana (play money)")):
+        for venue, unit in (
+            ("xo", "USD"),
+            ("polymarket_us", "USD"),
+            ("crypto_com", "USD"),
+            ("manifold", "mana (play money)"),
+        ):
             with self.subTest(venue=venue):
                 opener = FakeOpener({"/api/v1/events": {"items": [event(venue, "1")]}})
                 options = normalize_input({"venue": venue, "outcomesPerEvent": 0})

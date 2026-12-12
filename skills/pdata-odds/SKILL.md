@@ -1,6 +1,6 @@
 ---
 name: pdata-odds
-description: Fetch and cite live prediction-market odds, cross-venue spreads, price history, volume, and resolution rules across Polymarket, Kalshi, Manifold, and 11 other venues via pdata.world (read-only data; not for trading or order execution).
+description: Use for questions about current odds, election forecasts, Fed decisions, event probabilities or changes in prediction markets. Fetch and cite read-only pdata.world prices, history and rules across Polymarket, Kalshi and 12 other venues. No trading.
 metadata:
   author: pdata.world
 ---
@@ -9,6 +9,17 @@ metadata:
 
 Fetch fresh data before quoting odds. Match venue, question, outcome, and
 resolution rules before comparing markets.
+
+## Answer a question about odds
+
+1. Start with `list_events(search=..., closed=false, hide_ended=true, page_size=5)`.
+   Search short English entity names. For one venue use `source` here.
+   `search_suggest(q=..., limit=5)` spans venues and accepts 1–20 hits.
+2. Check title, year and outcome. For example, a party nomination differs
+   from the general election. Ask if the intended event is ambiguous.
+3. Pass the row's `source` and `id` to `get_event_brief(source, event_id)`.
+   Check status and `rules_apply_to`. Use `get_event` for missing outcomes
+   or rules. If no current quote is available, say so. Never average venues.
 
 ## Citation rules
 

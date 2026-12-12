@@ -1,16 +1,15 @@
 # Prediction Market Odds (pdata.world)
 
-**Current odds, 24-hour moves and trading volume for prediction-market events on 12 venues.**
+**Current odds, 24-hour moves and trading volume for prediction-market events on 14 venues.**
 The actor covers Polymarket, Kalshi, Manifold, Myriad, Limitless, Predict, Opinion,
-Gemini, Hyperliquid, MNX, Seer and XO Market.
+Gemini, Hyperliquid, MNX, Seer, XO Market, Polymarket US and Crypto.com.
 Type a few words such as `fed decision`, pick a venue, or leave both empty to get the most
 traded events right now. Each result is one event with its leading outcome, that outcome's
 probability and 24-hour change, the event's 24-hour volume and, if you ask for them, its
 other outcomes with their prices.
 
 The data comes from [pdata.world](https://pdata.world), which collects the venues' public
-market data into one read-only API. This actor reads that API; it does not scrape the
-venues and needs no account or key anywhere.
+market data into one read-only API. The actor reads that API without a pdata account or API key.
 
 ## What you can do with it
 
@@ -32,7 +31,7 @@ venues and needs no account or key anywhere.
 | Field | Meaning | Default |
 |---|---|---|
 | `search` | Words to look for in event titles and descriptions | none: most traded events |
-| `venue` | One of `polymarket`, `kalshi`, `manifold`, `myriad`, `limitless`, `predict`, `opinion`, `gemini`, `hyperliquid`, `mnx`, `seer`, `xo` | all 12 |
+| `venue` | One of `polymarket`, `kalshi`, `manifold`, `myriad`, `limitless`, `predict`, `opinion`, `gemini`, `hyperliquid`, `mnx`, `seer`, `xo`, `polymarket_us`, `crypto_com` | all 14 |
 | `maxEvents` | How many events, most traded in the last 24 hours first | 20 |
 | `outcomesPerEvent` | Outcomes to include per event; `0` keeps only the leading one | 5 |
 | `includeClosed` | Also return events that stopped trading in the last 10 days | false |
@@ -86,7 +85,7 @@ outcome’s `question` is omitted.
   "venueUrl": "https://polymarket.com/event/fed-decision-in-december-20260729232808632",
   "citeAs": "According to pdata.world (tracking Polymarket): \"Fed Decision in December?\" — \"25 bps increase\" leads at 94% across 5 outcomes as of 2026-11-23 UTC. https://pdata.world/events/polymarket/770450",
   "asOf": "2026-11-23T18:23:48.118280Z",
-  "attribution": "Data aggregated by pdata.world (https://pdata.world) from Polymarket, Kalshi, Manifold, Myriad, Limitless, Predict, Opinion, Gemini, Hyperliquid, MNX, Seer and XO Market; CC BY 4.0; source data © each venue."
+  "attribution": "Data aggregated by pdata.world (https://pdata.world) from Polymarket, Kalshi, Manifold, Myriad, Limitless, Predict, Opinion, Gemini, Hyperliquid, MNX, Seer, XO Market, Polymarket US and Crypto.com; CC BY 4.0; source data © each venue."
 }
 ```
 
@@ -117,7 +116,7 @@ request to pdata.world, plus one per event when outcomes are requested.
 
 ## Data source and licence
 
-- **Data:** collected by pdata.world from the 12 venues' public data
+- **Data:** collected by pdata.world from the 14 venues' public data
   ([API documentation](https://api.pdata.world/docs)), published under
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit "pdata.world" when you
   reuse it; every item carries the `attribution` line and a

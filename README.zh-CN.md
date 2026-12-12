@@ -15,6 +15,8 @@ pip install pdata-client
 
 ## 1. MCP 接入（Streamable HTTP，20 个只读工具）
 
+[用 Qwen Code 查询北京最高气温预测市场](https://pdata.world/agents/zh-cn)。示例演示如何用英文关键词检索事件，再用中文解释日期、气象站与结算规则，并附上平台名称、数据时间和 pdata.world 来源链接。也可以直接导入 [Postman 示例](https://pdata.world/pdata.postman_collection.json)。
+
 `https://api.pdata.world/mcp` 提供免认证的 Streamable HTTP MCP 服务，可直接接入 Claude Code、Cursor、VS Code 或支持标准 MCP 的研究智能体：
 
 ```json

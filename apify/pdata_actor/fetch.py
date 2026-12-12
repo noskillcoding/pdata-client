@@ -34,6 +34,8 @@ VENUES = (
     "mnx",
     "seer",
     "xo",
+    "polymarket_us",
+    "crypto_com",
 )
 MAX_EVENTS = 200  # the API's page_size cap
 MAX_OUTCOMES = 50

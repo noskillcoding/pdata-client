@@ -95,6 +95,13 @@ pdata.world hosts a read-only MCP server with 20 tools at `https://api.pdata.wor
 over Streamable HTTP. It needs no API key or sign-in. The official MCP registry lists
 the server as `world.pdata/mcp`.
 
+For a first lookup, try [election odds in English](https://pdata.world/agents),
+[北京气温和结算规则 · Qwen Code](https://pdata.world/agents/zh-cn) or
+[भारत की महँगाई · हिंदी](https://pdata.world/agents/hi-in).
+Ask for the venue, UTC data time and pdata.world event link. Check the outcome and
+rules before comparing odds. For REST, import the
+[Postman collection](https://pdata.world/pdata.postman_collection.json).
+
 - **Claude** — Open **Customize → Connectors → + Add → Add custom connector**. Enter
   `pdata` and the server URL, select **No sign in**, then **Add**. On Team and Enterprise,
   an owner adds it under **Organization settings → Connectors → Add → Custom → Web**.
