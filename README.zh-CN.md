@@ -7,6 +7,8 @@
 - 仅用于研究、概率校准与只读检索，不提供任何交易执行或账户功能。
 - Python 客户端仅依赖标准库（`urllib` + `json` + `gzip`），支持 Python 3.9+。
 
+[![连接到 Claude](https://raw.githubusercontent.com/noskillcoding/pdata-client/main/.github/connect-to-claude.svg)](https://claude.ai/directory/connectors/pdata-prediction-markets)
+
 ## 快速安装
 
 ```bash

@@ -7,6 +7,8 @@ a free, read-only API for prediction-market data from 14 venues. It covers Polym
 Manifold, Myriad, Limitless, Predict, Opinion, Gemini, Hyperliquid, MNX, Seer, XO Market,
 Polymarket US and Crypto.com.
 
+[![Connect to Claude](https://raw.githubusercontent.com/noskillcoding/pdata-client/main/.github/connect-to-claude.svg)](https://claude.ai/directory/connectors/pdata-prediction-markets)
+
 ```bash
 pip install pdata-client
 ```
@@ -102,7 +104,10 @@ Ask for the venue, UTC data time and pdata.world event link. Check the outcome a
 rules before comparing odds. For REST, import the
 [Postman collection](https://pdata.world/pdata.postman_collection.json).
 
-- **Claude** — Open **Customize → Connectors → + Add → Add custom connector**. Enter
+- **Claude** — Open [pdata Prediction Markets](https://claude.ai/directory/connectors/pdata-prediction-markets)
+  and select **Connect**. Try asking “Which markets moved the most in the last 24 hours?
+  Use pdata and link to each event.”
+  For manual setup, open **Customize → Connectors → + Add → Add custom connector**. Enter
   `pdata` and the server URL, select **No sign in**, then **Add**. On Team and Enterprise,
   an owner adds it under **Organization settings → Connectors → Add → Custom → Web**.
   Enable pdata from **+ → Connectors** in the chat.
