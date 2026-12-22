@@ -6,7 +6,7 @@ from pathlib import Path
 
 from _example import run
 
-URL = "https://huggingface.co/datasets/lowskillcoding/pdata-prediction-markets"
+ARCHIVE_URL = "https://api.pdata.world/bulk/index.json"
 
 
 def main():
@@ -16,6 +16,11 @@ def main():
     )
     parser.add_argument(
         "--as-of", required=True, help="UTC snapshot time from the manifest."
+    )
+    parser.add_argument(
+        "--show-small-bins",
+        action="store_true",
+        help="Include bins with fewer than 30 rows.",
     )
     args = parser.parse_args()
     as_of = datetime.fromisoformat(args.as_of.replace("Z", "+00:00"))
@@ -52,12 +57,24 @@ def main():
     except duckdb.Error as exc:
         raise ValueError(f"Could not read results: {exc}") from None
     print(
-        "1-day archive sample. Market selection depends on trading activity and quote quality."
+        "The bundled sample is hand-picked to show the format and proves nothing about accuracy."
     )
+    print(
+        f"Flat results archive awaiting publication. Public bulk inputs: {ARCHIVE_URL}"
+    )
+    print(f"Input: {args.archive} | snapshot {as_of} (UTC)")
+    print(
+        "In the sample, 1-day prices were observed about 24–51 hours before close. Rows from the same event can be correlated."
+    )
+    if not args.show_small_bins:
+        print("Bins with fewer than 30 rows are hidden.")
     for source, bin_, count, expected, observed in rows:
+        if count < 30 and not args.show_small_bins:
+            continue
+        small_bin = " (fewer than 30 rows)" if count < 30 else ""
         print(
-            f"{source} | {bin_ / 10:.0%}–{(bin_ + 1) / 10:.0%}: n={count}, "
-            f"mean={expected:.1%}, yes={observed:.1%} | {as_of} (UTC) | {URL}"
+            f"{source} | {bin_ / 10:.0%}–{(bin_ + 1) / 10:.0%}: n={count}{small_bin}, "
+            f"mean Yes price={expected:.1%}, resolved Yes={observed:.1%}"
         )
     if not rows:
         print("No eligible record-version-2 binary observations in this file.")

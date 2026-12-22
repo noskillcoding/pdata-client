@@ -1,6 +1,6 @@
 {
   "name": "pdata",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Prediction-market odds, 24-hour moves and volume from 14 venues through pdata.world's hosted, read-only MCP server. No key, no account.",
   "mcpServers": {
     "pdata": {

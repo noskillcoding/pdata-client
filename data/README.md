@@ -14,11 +14,11 @@ Line 1 of each file is a manifest (`{"_manifest": {...}}`) giving the licence
 and the meaning and unit of every field at the time of the snapshot. Every
 other line is one record.
 
-The current nightly release covers 12 venues and includes a fourth export,
+The current nightly release covers 14 venues and includes a fourth export,
 [`resolved-markets`](https://api.pdata.world/bulk/resolved-markets-latest.jsonl.gz),
 with one record per archived market. Current volume is in US dollars on
 every venue except Manifold, which uses play-money mana. The
-[bulk index](https://api.pdata.world/bulk/index.json) lists sizes, row counts
+bulk index linked below lists sizes, row counts
 and SHA-256 hashes for all four exports.
 
 ## Cross-venue resolution-rule study snapshot
@@ -36,20 +36,27 @@ Licence: CC BY 4.0 — see [LICENSE.md](LICENSE.md).
 
 [sample-market-results.csv](sample-market-results.csv) contains 1,000 archived
 markets from the December 22, 2026 UTC snapshot (04:15:09.944180 UTC).
+The hand-picked sample shows the format and proves nothing about accuracy.
 It has 500 rows each from Kalshi and Polymarket across selected rates,
-commodity, cryptocurrency and weather topics. It favors records with
-a usable one-day observation to demonstrate the fields. Counts and
-calibration from the sample do not represent all markets.
+commodity, cryptocurrency and weather topics. Of the 1,000 rows, 698 lack a
+one-day price, 625 lack a result, and all 1,000 lack `outcome_names`.
+The calibration filter keeps 52 Kalshi rows from 28 events and 250 Polymarket
+rows from 89 events. Markets from the same event can have correlated outcomes.
+The sample's one-day prices were observed about 24–51 hours before close.
 
-The full archive combines the dated event and market exports by venue,
+The flat pdata.world results archive is awaiting publication. The [public bulk index](https://api.pdata.world/bulk/index.json) lists the source exports.
+
+The builder combines the dated event and market exports by venue,
 event and market IDs. It distinguishes per-market, event-summary and
 pre-close-only coverage. Earlier events keep up to ten markets, and
 coverage is sparse from June 2 through August 11, 2026. Record version 1
 selected early-price markets partly by their result. Calibration should
 use version 2, matched binary outcomes and a specified horizon.
 
-To rebuild from the public inputs, save the relevant dated files and the
-matching public index. Run the builder with Python 3.11+ and PyArrow.
+The dated public inputs are kept for seven days. The December 22 input files
+are expected to expire around December 29, and the sampling step is absent
+from this repository. To build a flat table from a retained set of same-date
+inputs and its matching index, use Python 3.11+ and PyArrow.
 
 ```sh
 python -m pip install pyarrow
@@ -73,8 +80,4 @@ python examples/calibrate_results.py data/sample-market-results.csv \
   --as-of 2026-12-22T04:15:09.944180Z
 ```
 
-Find the source files and release information at the
-[bulk index](https://api.pdata.world/bulk/index.json),
-[Hugging Face](https://huggingface.co/datasets/lowskillcoding/pdata-prediction-markets),
-and [Kaggle](https://www.kaggle.com/datasets/pdpdpa/pdata-prediction-markets).
 Credit pdata.world under CC BY 4.0. Venue terms apply to the underlying records.

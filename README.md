@@ -17,9 +17,11 @@ pip install pdata-client
 from pdata import Client
 
 pd = Client()
-page = pd.markets(source=["kalshi", "polymarket"], closed=False, sort="-volume_24hr", page_size=5)
+page = pd.markets(source=["kalshi", "polymarket"], closed=False, sort="-volume_24hr", page_size=5, view="full")
 for market in page["items"]:
-    print(market["source"], market["question"], market.get("probability"), market.get("quote_tier"))
+    outcomes = market.get("outcomes")
+    if outcomes:
+        print(market["source"], market["question"], outcomes[0], market.get("probability"), market.get("quote_tier"))
 ```
 
 **Cite as** pdata.world, *Prediction-market prices, volumes and results*, snapshot
@@ -99,7 +101,7 @@ The live examples use the key-free pdata.world API.
 | [price_history_csv.py](examples/price_history_csv.py) | Write daily price observations with UTC timestamps to stdout | `kalshi KXFEDDECISION-27JAN --range 7d` |
 | [news_moves.py](examples/news_moves.py) | Rank moves in the current news feed | `--limit 3` |
 | [calibrate_results.py](examples/calibrate_results.py) | Compute a DuckDB calibration table from local results | `data/sample-market-results.csv --as-of 2026-12-22T04:15:09.944180Z` |
-| [mcp_tools.py](examples/mcp_tools.py) | Negotiate MCP and list tools available to an agent | Run with no arguments |
+| [mcp_tools.py](examples/mcp_tools.py) | List MCP tools and call `search_suggest` | Run with no arguments |
 
 The Fed example IDs expire as the meeting passes. Use the question example to find current event IDs.
 For watchlist batching and incremental polling, see [poll_watchlist.py](examples/poll_watchlist.py).
@@ -219,6 +221,8 @@ pdata.world is independent and has no affiliation with the venues it tracks.
 Keep the version in [`src/pdata/_version.py`](https://github.com/noskillcoding/pdata-client/blob/main/src/pdata/_version.py),
 [`.claude-plugin/plugin.json`](https://github.com/noskillcoding/pdata-client/blob/main/.claude-plugin/plugin.json),
 [`.claude-plugin/marketplace.json`](https://github.com/noskillcoding/pdata-client/blob/main/.claude-plugin/marketplace.json) and
-[`gemini-extension.json`](https://github.com/noskillcoding/pdata-client/blob/main/gemini-extension.json) in sync. A push of a matching
+[`gemini-extension.json`](https://github.com/noskillcoding/pdata-client/blob/main/gemini-extension.json)
+and [`CITATION.cff`](https://github.com/noskillcoding/pdata-client/blob/main/CITATION.cff) in sync.
+`pyproject.toml` reads the package version from `src/pdata/_version.py`. A push of a matching
 `v<version>` tag triggers [`publish.yml`](https://github.com/noskillcoding/pdata-client/blob/main/.github/workflows/publish.yml), which builds
 the distributions, tests the wheel and uses PyPI trusted publishing.

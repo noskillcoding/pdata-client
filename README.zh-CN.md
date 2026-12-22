@@ -55,11 +55,12 @@ from pdata import Client
 pd = Client()
 
 for topic in ("fed rate", "ai benchmark"):
-    res = pd.markets(search=topic, closed=False, sort="-volume_24hr", view="lean", page_size=3)
+    res = pd.markets(search=topic, closed=False, sort="-volume_24hr", view="full", page_size=3)
     as_of = res["_meta"].get("as_of")
     for m in res["items"]:
         p = m.get("probability")
-        pct = f"{p:.1%}" if p is not None else "暂无"
+        outcome = (m.get("outcomes") or [None])[0]
+        pct = f"{outcome}: {p:.1%}" if outcome and p is not None else "暂无"
         print(f"[{topic}] {m['source']} | {pct} ({m.get('quote_tier')}) | {m['question']} | {as_of}")
 ```
 

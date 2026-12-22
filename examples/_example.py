@@ -35,7 +35,25 @@ def print_quote(event, market):
         else f"API snapshot {event['_meta']['as_of']}"
     )
     label = market.get("group_item_title") or market["question"]
+    outcomes = market.get("outcomes")
+    if not outcomes or not outcomes[0]:
+        print(
+            f"{event['source']} | {label}: outcome unavailable | {event['pdata_url']}"
+        )
+        return
     print(
-        f"{event['source']} | {label}: {market['probability']:.1%} "
+        f"{event['source']} | {label} | {outcomes[0]}: {market['probability']:.1%} "
         f"({market['price_basis']}) | {when} (UTC) | {event['pdata_url']}"
     )
+
+
+def first_outcomes(client, keys):
+    if not keys:
+        return {}
+    return {
+        (m["source"], m["id"]): m["outcomes"][0]
+        for m in client.markets_batch([f"{source}:{id_}" for source, id_ in keys])[
+            "items"
+        ]
+        if m.get("outcomes") and m["outcomes"][0]
+    }

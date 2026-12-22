@@ -168,6 +168,7 @@ def refresh_watchlist(
                     "key": f"{row['source']}:{row['id']}",
                     "question": row.get("question"),
                     "probability": row.get("probability"),
+                    "outcome": (row.get("outcomes") or [None])[0],
                     "quote_tier": row.get("quote_tier"),
                     "pdata_url": row.get("pdata_url"),
                     "as_of": as_of,
@@ -396,9 +397,14 @@ def main() -> None:
     snapshots, active_keys = refresh_watchlist(client, keys + ["kalshi:DOES-NOT-EXIST"])
     print(f"Active keys: {len(active_keys)}/{len(keys) + 1}")
     for snap in snapshots[:5]:
+        price = (
+            f"{snap['outcome']} p={snap['probability']}"
+            if snap["outcome"]
+            else "outcome unavailable"
+        )
         print(
             f"  {snap['key']} tier={snap['quote_tier']} "
-            f"p={snap['probability']} as_of={snap['as_of']} {snap['pdata_url']}"
+            f"{price} as_of={snap['as_of']} {snap['pdata_url']}"
         )
 
     print("\n=== Pattern B: Incremental List Polling ===")

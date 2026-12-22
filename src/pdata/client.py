@@ -51,6 +51,7 @@ BULK_KINDS = ("markets-open", "events-open", "resolved", "resolved-markets")
 # The API caps page_size at 200.
 MAX_PAGE_SIZE = 200
 _RETRY_STATUSES = frozenset({429, 500, 502, 503, 504})
+_MAX_RETRY_WAIT = 30
 
 JSON = dict[str, Any]
 Venue = Literal[
@@ -275,7 +276,8 @@ class Client:
         base_url: API root, default ``https://api.pdata.world/api/v1``.
         bulk_url: bulk-file root, default ``https://api.pdata.world/bulk``.
         timeout: seconds per request.
-        retries: extra attempts on 429/5xx and network errors, with backoff.
+        retries: extra attempts on 429/5xx and network errors, with up to 30
+            seconds of total retry sleep per request.
         user_agent: sent on every request instead of ``USER_AGENT``; if you
             set one, name your project in it.
         opener: a ``urlopen``-compatible callable, for tests or a custom
@@ -304,20 +306,32 @@ class Client:
     def _open(self, url: str) -> Any:
         request = Request(url, headers={"User-Agent": self.user_agent, "Accept": "*/*"})
         attempt = 0
+        remaining_wait = _MAX_RETRY_WAIT
         while True:
             try:
                 return self._opener(request, timeout=self.timeout)
             except HTTPError as err:
                 if err.code in _RETRY_STATUSES and attempt < self.retries:
                     retry_after = err.headers.get("Retry-After") if err.headers else None
-                    err.close()
-                    time.sleep(_retry_delay(retry_after, attempt))
+                    delay = _retry_delay(retry_after, attempt)
+                    if err.fp is not None:
+                        err.close()
+                    if delay > remaining_wait:
+                        raise PdataError(
+                            err.code, "retry_wait_exceeded",
+                            f"Retry requires a wait of {delay:g} s. "
+                            f"{remaining_wait:g} s remain of the {_MAX_RETRY_WAIT} s retry budget.",
+                        ) from None
+                    time.sleep(delay)
+                    remaining_wait -= delay
                     attempt += 1
                     continue
                 raise self._error(err) from None
             except URLError:
-                if attempt < self.retries:
-                    time.sleep(1.5 * 2**attempt)
+                delay = _retry_delay(None, attempt)
+                if attempt < self.retries and delay <= remaining_wait:
+                    time.sleep(delay)
+                    remaining_wait -= delay
                     attempt += 1
                     continue
                 raise
@@ -325,7 +339,7 @@ class Client:
     @staticmethod
     def _error(err: HTTPError) -> PdataError:
         try:
-            body = json.loads(err.read().decode("utf-8"))
+            body = json.loads(err.read().decode("utf-8")) if err.fp is not None else {}
         except (ValueError, OSError):
             body = {}
         code = body.get("code") or "http_error"

@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use pdata.world data, please cite it as below."
 type: dataset
 title: "pdata.world: prediction-market prices, volumes and results from 14 venues"
-version: "0.3.0"
+version: "0.3.1"
 authors:
   - name: "pdata.world"
     website: "https://pdata.world"

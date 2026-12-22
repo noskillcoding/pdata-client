@@ -1,6 +1,6 @@
 {
   "name": "pdata-world",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "pdata.world's plugin provides prediction-market data from 14 venues through a read-only MCP server.",
   "owner": {
     "name": "pdata.world",
@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "pdata",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "source": "./",
       "description": "Prediction-market odds, 24-hour moves and volume across 14 venues from pdata.world's read-only MCP server.",
       "category": "data",

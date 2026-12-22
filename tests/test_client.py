@@ -434,6 +434,7 @@ class PollWatchlistExampleTests(unittest.TestCase):
                                     "id": "K1",
                                     "question": "Q1",
                                     "probability": 0.52,
+                                    "outcomes": ["Over", "Under"],
                                     "quote_tier": "firm",
                                     "pdata_url": "https://pdata.world/events/kalshi/E1",
                                 }
@@ -463,6 +464,7 @@ class PollWatchlistExampleTests(unittest.TestCase):
                     "key": "kalshi:K1",
                     "question": "Q1",
                     "probability": 0.52,
+                    "outcome": "Over",
                     "quote_tier": "firm",
                     "pdata_url": "https://pdata.world/events/kalshi/E1",
                     "as_of": "2026-12-10T08:00:00Z",

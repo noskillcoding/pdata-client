@@ -39,7 +39,9 @@ def main():
         if args.wait_once and n == 0:
             now = datetime.now(timezone.utc)
             delay = (next_check - now).total_seconds()
-            time.sleep(delay if delay > 0 else seconds)
+            wait = delay if delay > 0 else seconds
+            print(f"waiting {math.ceil(wait)} s", flush=True)
+            time.sleep(wait)
 
 
 if __name__ == "__main__":
