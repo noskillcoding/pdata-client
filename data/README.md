@@ -43,6 +43,8 @@ one-day price, 625 lack a result, and all 1,000 lack `outcome_names`.
 The calibration filter keeps 52 Kalshi rows from 28 events and 250 Polymarket
 rows from 89 events. Markets from the same event can have correlated outcomes.
 The sample's one-day prices were observed about 24–51 hours before close.
+The schema-version 2 sample contains 321 Kalshi trades recovered from
+record version 1, with `legacy_last_trade` provenance and empty observation times.
 
 The flat pdata.world results archive is awaiting publication. The [public bulk index](https://api.pdata.world/bulk/index.json) lists the source exports.
 
@@ -70,6 +72,10 @@ The sample was built from public bulk files. Server-side supplements, when
 available, can add stored labels and price provenance. Parquet preserves
 source text and nulls. CSV uses empty cells for nulls and protects
 spreadsheet formula-like text with a leading apostrophe.
+The `last_price_timing` column records whether the available observation
+evidence places the retained price before or after the stored market close.
+`quarantine_flags` gives reasons for fields withheld where values conflict
+or cannot be verified.
 
 For an offline calibration table, install DuckDB and run the example against
 the sample.
