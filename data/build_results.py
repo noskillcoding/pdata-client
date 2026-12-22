@@ -32,33 +32,12 @@ FORMATS = ("parquet", "csv.gz")
 KINDS = ("market-results", *(f"{venue}-results" for venue in VENUES))
 STATIC_BULK = "https://api.pdata.world/bulk/"
 LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/"
-EXPIRY_CLOSE_PROXIES = {"myriad", "polymarket_us"}
-RESOLUTION_IN_CLOSE = {"manifold", "opinion", "xo"}
 QUARANTINE_REASONS = (
-    "conflict",
     "historical_payout",
     "horizon_after_close",
     "last_price_after_close",
     "unverified_close",
-    "unverified_price_outcome",
-    "unverified_resolution",
 )
-NON_OUTCOME_RESULTS = {
-    "cancel",
-    "cancelled",
-    "canceled",
-    "invalid",
-    "void",
-    "mkt",
-    "scalar",
-    "voided",
-    "refund",
-    "refunded",
-    "push",
-    "draw",
-    "tie",
-    "unknown",
-}
 EMAIL = re.compile(r"(?i)[A-Z0-9.!#$%&'*+/=?^`{|}~-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)+")
 FIELDS = {
     "schema_version": (pa.int16(), "Flat archive schema version."),
@@ -70,12 +49,15 @@ FIELDS = {
     "pdata_url": (pa.string(), "pdata.world event page."),
     "outcome_names": (
         pa.string(),
-        "JSON array of outcome names captured at close, if retained.",
+        "Full list of outcome names. The public inputs do not supply this field.",
     ),
-    "price_outcome": (pa.string(), "Outcome represented by the last price when known."),
+    "price_outcome": (
+        pa.string(),
+        "First outcome as exported, or the identified outcome of a legacy trade.",
+    ),
     "result": (
         pa.string(),
-        "Reported result, including cancellation, scalar and named results.",
+        "Reported verdict from the full record, event summary or horizon entry, in that order.",
     ),
     "status": (
         pa.string(),
@@ -86,7 +68,10 @@ FIELDS = {
         pa.string(),
         "Archived event close estimate (UTC). It can use a fallback.",
     ),
-    "market_closed_at": (pa.string(), "Stored venue market close (UTC)."),
+    "market_closed_at": (
+        pa.string(),
+        "Verified end of market trading (UTC). Withheld because the export cannot distinguish fallback timestamps.",
+    ),
     "market_end_at": (pa.string(), "Scheduled expiry (UTC)."),
     "resolved_at": (pa.string(), "Venue resolution time (UTC), null if unavailable."),
     "result_observed_at": (
@@ -114,7 +99,10 @@ FIELDS = {
         pa.string(),
         "before_close, after_close or unknown for retained prices.",
     ),
-    "last_price_fallback": (pa.bool_(), "Price history lookup fallback, if known."),
+    "last_price_fallback": (
+        pa.bool_(),
+        "Source price-history lookup fallback even when no price is available. Cleared for a withheld price.",
+    ),
     "pre_close_at": (
         pa.string(),
         "Stored close anchor actually used for the horizons (UTC).",
@@ -124,10 +112,10 @@ FIELDS = {
         "Outcome represented by the stored horizon prices.",
     ),
     "notional_volume": (pa.float64(), "Lifetime notional volume as exported."),
-    "volume_unit": (pa.string(), "USD or Manifold play-money mana."),
+    "volume_unit": (pa.string(), "USD face value, counted once per trade."),
     "coverage_month": (
         pa.string(),
-        "UTC month from the usable public market close, else event close, else unknown.",
+        "UTC month of the verified market close if available, else the usable event close, else unknown.",
     ),
     "record_version": (pa.int16(), "Event archive capture version when available."),
     "market_coverage": (
@@ -182,7 +170,8 @@ def coverage_notes(venue):
         "historical_partial_window": {"from": "2026-06-02", "through": "2026-08-11"},
         "early_price_venues": list(VENUES) if venue is None else [venue],
         "early_price_max_lag_seconds": 172800,
-        "early_price_eligible_record_version": 2,
+        "early_price_available_record_versions": [1, 2],
+        "early_price_calibration_eligible_record_version": 2,
         "max_event_summary_markets": 10,
         "max_horizon_markets_per_event": 3,
         "first_horizon_prune_day": "2026-11-13",
@@ -232,48 +221,6 @@ def bulk_input(index, path, kind):
     return entry
 
 
-def enrichment_shards(inventory_path, as_of, inputs):
-    if inventory_path is None:
-        return ()
-    inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
-    if (
-        inventory.get("version") != 1
-        or utc(inventory.get("as_of")) != as_of
-        or inventory.get("inputs") != inputs
-        or not isinstance(inventory.get("shards"), dict)
-        or not inventory["shards"]
-    ):
-        raise ValueError("Enrichment inventory differs from the pinned bulk inputs")
-    shards = []
-    for name, expected in sorted(inventory["shards"].items()):
-        path = inventory_path.parent / name
-        kind, day = expected["kind"], expected["day"]
-        if (
-            kind not in ("tombstone-details", "close-details")
-            or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day)
-            or name != f"{kind}-{day}.jsonl.gz"
-            or not path.is_file()
-            or file_hash(path) != expected["sha256"]
-            or type(expected["rows"]) is not int
-            or expected["rows"] < 0
-        ):
-            raise ValueError(
-                f"Enrichment shard differs from reviewed inventory: {name}"
-            )
-        with gzip.open(path, "rt", encoding="utf-8") as stream:
-            header = json.loads(next(stream))["_manifest"]
-        if (
-            utc(header.get("as_of")) != as_of
-            or header.get("kind") != kind
-            or header.get("day") != day
-        ):
-            raise ValueError(
-                f"Enrichment shard has a different export timestamp or scope: {name}"
-            )
-        shards.append((path, expected))
-    return shards
-
-
 def key(source, event_id, market_id):
     if (
         not isinstance(source, str)
@@ -285,114 +232,33 @@ def key(source, event_id, market_id):
     return source, event_id or "", market_id
 
 
-def stage(db, event_path, market_path, as_of, enrichments):
+def stage(db, event_path, market_path, as_of):
     db.executescript("""
         CREATE TABLE event (source TEXT, eid TEXT, data TEXT, PRIMARY KEY (source, eid)) WITHOUT ROWID;
         CREATE TABLE market (source TEXT, eid TEXT, mid TEXT, data TEXT, PRIMARY KEY (source, eid, mid)) WITHOUT ROWID;
-        CREATE TABLE enrichment (source TEXT, eid TEXT, mid TEXT, data TEXT, PRIMARY KEY (source, eid, mid)) WITHOUT ROWID;
-        CREATE TABLE close_meta (source TEXT, eid TEXT, mid TEXT, recorded TEXT, data TEXT,
-                                 PRIMARY KEY (source, eid, mid)) WITHOUT ROWID;
     """)
-    event_count = 0
+    totals = {"resolved": 0, "resolved-markets": 0}
+    scoped_markets = 0
     for event in records(event_path, as_of):
-        db.execute(
-            "INSERT INTO event VALUES (?,?,?)",
-            (event["source"], event["id"], json.dumps(event)),
-        )
-        event_count += 1
-    market_count = 0
-    for market in records(market_path, as_of):
-        db.execute(
-            "INSERT INTO market VALUES (?,?,?,?)",
-            (
-                *key(market["source"], market.get("event_id"), market["id"]),
-                json.dumps(market),
-            ),
-        )
-        market_count += 1
-    for path, expected in enrichments:
-        shard_rows = 0
-        for entry in records(path, as_of):
-            shard_rows += 1
-            identity = key(entry["source"], entry.get("event_id"), entry["market_id"])
-            if entry.get("archive_at"):
-                recorded = timestamp(entry["archive_at"])
-                if recorded is None or recorded > timestamp(as_of):
-                    raise ValueError(
-                        "Close archive record is newer than the bulk export"
-                    )
-                db.execute(
-                    "INSERT INTO close_meta VALUES (?,?,?,?,?) ON CONFLICT (source,eid,mid) "
-                    "DO UPDATE SET recorded=excluded.recorded,data=excluded.data "
-                    "WHERE excluded.recorded > close_meta.recorded",
-                    (
-                        *identity,
-                        recorded.isoformat(timespec="microseconds"),
-                        json.dumps(entry),
-                    ),
-                )
-            else:
-                db.execute(
-                    "INSERT INTO enrichment VALUES (?,?,?,?)",
-                    (*identity, json.dumps(entry)),
-                )
-        if shard_rows != expected["rows"]:
-            raise ValueError(
-                f"Enrichment shard row count differs from reviewed inventory: {path.name}"
+        totals["resolved"] += 1
+        if event["source"] in VENUES:
+            db.execute(
+                "INSERT INTO event VALUES (?,?,?)",
+                (event["source"], event["id"], json.dumps(event)),
             )
+    for market in records(market_path, as_of):
+        totals["resolved-markets"] += 1
+        if market["source"] in VENUES:
+            db.execute(
+                "INSERT INTO market VALUES (?,?,?,?)",
+                (
+                    *key(market["source"], market.get("event_id"), market["id"]),
+                    json.dumps(market),
+                ),
+            )
+            scoped_markets += 1
     db.commit()
-    return event_count, market_count
-
-
-def label(value):
-    return value.strip().casefold() if value else None
-
-
-def result_matches_names(result, names):
-    result = label(result)
-    if not result or result in names or result in NON_OUTCOME_RESULTS:
-        return True
-    # Some venues return percentages or scalar payouts instead of a label.
-    try:
-        float(result.removesuffix("%"))
-    except ValueError:
-        return False
-    return True
-
-
-def outcome_metadata(source, data, nested, early, extra, close_meta, event_pruned):
-    records = (data, nested or {}, extra, early or {}, close_meta)
-    verdicts = [record for record in records if record.get("result")]
-    distinct = {label(record["result"]) for record in verdicts}
-    result = verdicts[0]["result"] if verdicts else None
-    if len(distinct) > 1:
-        newest = max(
-            verdicts,
-            key=lambda record: (
-                utc(record.get("pruned_at") or record.get("archive_at") or event_pruned)
-                or ""
-            )[:-1],
-        )
-        result = newest["result"]
-    names = close_meta.get("outcome_names")
-    known = {label(name) for name in names} if names else set()
-    outcome = data.get("outcome") or extra.get("outcome")
-    early_outcome = early.get("outcome") if early else None
-    if source == "myriad":
-        # Retention stores outcomes[0], while Myriad's binary probability is Yes.
-        if known == {"yes", "no"} and len(names) == 2:
-            outcome = next(name for name in names if label(name) == "yes")
-        else:
-            outcome = None
-    labels = {label(outcome), label(early_outcome)} - {None}
-    conflict = (
-        len(distinct) > 1
-        or len(labels) > 1
-        or (known and (not labels <= known or not result_matches_names(result, known)))
-    )
-    if conflict:
-        return result, None, None, None, True
-    return result, names, outcome, early_outcome, False
+    return totals, scoped_markets
 
 
 def make_row(
@@ -403,8 +269,6 @@ def make_row(
     market,
     nested,
     early,
-    extra,
-    close_meta,
     as_of,
     event_close,
     event_pruned,
@@ -414,25 +278,13 @@ def make_row(
     assert data is not None
     flags = set()
     pruned = utc(data["pruned_at"]) if data.get("pruned_at") else event_pruned
-    if extra and utc(extra.get("pruned_at")) != event_pruned:
-        raise ValueError("Enrichment record has a different prune timestamp")
-
     status = data.get("status") or "closed"
-    if extra or close_meta or early or (full and nested):
-        result, names, outcome, early_outcome, conflict = outcome_metadata(
-            source, data, nested, early, extra, close_meta, event_pruned
-        )
-        if conflict:
-            flags.add("conflict")
-    else:
-        result, names, outcome, early_outcome = (
-            data.get("result"),
-            None,
-            data.get("outcome"),
-            None,
-        )
-        if source == "myriad":
-            outcome = None
+    result = (
+        data.get("result")
+        or (nested or {}).get("result")
+        or (early or {}).get("result")
+    )
+    outcome = data.get("outcome")
     if status == "past":
         result = None
     elif not full and event.get("status") == "past" and not result:
@@ -440,18 +292,13 @@ def make_row(
 
     price = data.get("last_price")
     price_basis = data.get("price_basis")
-    if not full and price is not None and extra.get("last_price") == price:
-        price_basis = extra.get("last_price_basis")
     # This capture kept the price at prune, including settlement payouts.
     if (
         price is not None
         and not full
         and pruned
         and pruned[:10] == "2026-11-21"
-        and (
-            source in ("polymarket", "predict")
-            or (source in ("limitless", "manifold") and price in (0, 1))
-        )
+        and source == "polymarket"
     ):
         price = None
         flags.add("historical_payout")
@@ -466,38 +313,15 @@ def make_row(
     ):
         price = nested["probability"]
         price_basis = "legacy_last_trade"
-        outcome = None if "conflict" in flags else "Yes"
+        outcome = "Yes"
     legacy = price_basis == "legacy_last_trade"
     stored_close = utc(data.get("closed_time"))
-    archive_close = utc(close_meta.get("market_closed_at"))
-    end = utc(data.get("end_date") or close_meta.get("market_end_at"))
-    public_close = stored_close
-    market_close = stored_close or archive_close
-    resolved_at = None
-    if result:
-        for metadata in (extra, close_meta):
-            if label(metadata.get("result")) == label(result) and metadata.get(
-                "resolved_at"
-            ):
-                resolved_at = utc(metadata["resolved_at"])
-                break
-        if source in RESOLUTION_IN_CLOSE:
-            if not resolved_at and label(data.get("result")) == label(result):
-                if source == "manifold" and eid != mid:
-                    if stored_close:
-                        flags.add("unverified_resolution")
-                else:
-                    resolved_at = stored_close
-            if market_close:
-                market_close = public_close = None
-    if market_close and (
-        source in EXPIRY_CLOSE_PROXIES or market_close[:-1] > as_of[:-1]
-    ):
-        market_close = public_close = None
+    # Both feeds can populate this field with a fallback without retaining its origin.
+    if stored_close:
         flags.add("unverified_close")
-    if resolved_at and resolved_at[:-1] > as_of[:-1]:
-        resolved_at = None
-        flags.add("unverified_close")
+    close_bound = (
+        stored_close if stored_close and stored_close[:-1] <= as_of[:-1] else None
+    )
     if event_close and event_close[:-1] > as_of[:-1]:
         event_close = None
         flags.add("unverified_close")
@@ -507,29 +331,15 @@ def make_row(
         if not legacy:
             since = utc(data.get("last_price_since"))
             price_at = utc(data.get("last_price_at"))
-            if not price_at and extra.get("last_price") == price:
-                price_at = utc(extra.get("last_price_at"))
         if price_at and (
             price_at[:-1] > as_of[:-1]
-            or (market_close and price_at[:-1] > market_close[:-1])
+            or (close_bound and price_at[:-1] > close_bound[:-1])
             or (event_close and price_at[:-1] > event_close[:-1])
         ):
             price = price_at = since = None
             flags.add("last_price_after_close")
         else:
             timing = "unknown"
-            if market_close:
-                if since and since[:-1] > market_close[:-1]:
-                    timing = "after_close"
-                elif price_at and price_at[:-1] < market_close[:-1]:
-                    timing = "before_close"
-    if (
-        price is not None
-        and source == "myriad"
-        and outcome is None
-        and "conflict" not in flags
-    ):
-        flags.add("unverified_price_outcome")
 
     anchor = utc(early.get("closed_at")) if early else None
     row = {
@@ -545,18 +355,16 @@ def make_row(
             if eid
             else None
         ),
-        "outcome_names": json.dumps(names, ensure_ascii=False) if names else None,
-        "price_outcome": outcome if price is not None else None,
+        "outcome_names": None,
+        "price_outcome": outcome,
         "result": result or None,
         "status": status,
         "closed_reason": data.get("closed_reason"),
         "event_closed_at": event_close,
-        "market_closed_at": market_close,
-        "market_end_at": end,
-        "resolved_at": resolved_at,
-        "result_observed_at": utc(extra.get("result_observed_at"))
-        if result and label(extra.get("result")) == label(result)
-        else None,
+        "market_closed_at": None,
+        "market_end_at": utc(data.get("end_date")),
+        "resolved_at": None,
+        "result_observed_at": None,
         "pruned_at": pruned,
         "last_price": price,
         "last_price_source": (
@@ -568,13 +376,14 @@ def make_row(
         "last_price_since": since,
         "last_price_timing": timing,
         "last_price_fallback": data.get("last_price_fallback")
-        if price is not None and not legacy
+        if not legacy
+        and not flags.intersection(("historical_payout", "last_price_after_close"))
         else None,
         "pre_close_at": anchor,
-        "pre_close_outcome": early_outcome,
+        "pre_close_outcome": early.get("outcome") if early else None,
         "notional_volume": data.get("volume"),
-        "volume_unit": "mana" if source == "manifold" else "USD",
-        "coverage_month": month(public_close or event_close),
+        "volume_unit": "USD",
+        "coverage_month": month(event_close),
         "record_version": event.get("record_version"),
         "market_coverage": "per_market"
         if full
@@ -593,11 +402,9 @@ def make_row(
             raise ValueError("Missing horizon observation or close anchor")
         if any(
             close and observed[:-1] >= close[:-1]
-            for close in (event_close, market_close)
+            for close in (event_close, close_bound)
         ):
             flags.add("horizon_after_close")
-            continue
-        if "conflict" in flags:
             continue
         row[f"price_{day}d"] = observation["probability"]
         row[f"observed_at_{day}d"] = observed
@@ -613,28 +420,18 @@ def flatten(db, counts, audit, as_of):
     markets = db.execute(
         "SELECT source,eid,mid,data FROM market ORDER BY source,eid,mid"
     )
-    extras = db.execute(
-        "SELECT source,eid,mid,data FROM enrichment ORDER BY source,eid,mid"
-    )
-
-    close = db.execute(
-        "SELECT source,eid,mid,data FROM close_meta ORDER BY source,eid,mid"
-    )
     groups = merge(
-        ((source, eid, 0, None, data) for source, eid, data in events),
-        ((source, eid, 1, mid, data) for source, eid, mid, data in markets),
-        ((source, eid, 2, mid, data) for source, eid, mid, data in extras),
-        ((source, eid, 3, mid, data) for source, eid, mid, data in close),
+        ((source, eid, None, data) for source, eid, data in events),
+        markets,
         key=lambda item: item[:2],
     )
     for (source, eid), group in groupby(groups, key=lambda item: item[:2]):
-        event, full, extra, close_meta = {}, {}, {}, {}
-        by_kind = {1: full, 2: extra, 3: close_meta}
-        for _, _, kind, mid, data in group:
-            if kind == 0:
+        event, full = {}, {}
+        for _, _, mid, data in group:
+            if mid is None:
                 event = json.loads(data)
             else:
-                by_kind[kind][mid] = json.loads(data)
+                full[mid] = json.loads(data)
         summary = event.get("markets") or []
         horizons = event.get("pre_close") or []
         audit["max_event_markets"] = max(audit["max_event_markets"], len(summary))
@@ -642,7 +439,7 @@ def flatten(db, counts, audit, as_of):
             audit["max_pre_close_markets"], len(horizons)
         )
         nested = by_id(summary)
-        early = by_id(horizons) if source in VENUES else {}
+        early = by_id(horizons)
         event_close = utc(event.get("closed_time"))
         event_pruned = utc(event.get("pruned_at"))
         event_month = month(
@@ -659,26 +456,26 @@ def flatten(db, counts, audit, as_of):
         if horizons:
             audit["pre_close_venues"].add(source)
             minmax(audit, "pre_close_prune", utc(event.get("pruned_at")))
+        # Public market timestamps lack provenance, so the source event supplies
+        # the expected month for all keys. Count input records before building rows.
+        counts[source, event_month, "per_market_input"] += len(full)
+        for market in full.values():
+            minmax(
+                audit, "per_market_prune", utc(market.get("pruned_at")) or event_pruned
+            )
         for mid in sorted(full.keys() | nested.keys() | early.keys()):
-            data = full.get(mid)
-            row = make_row(
+            yield make_row(
                 source,
                 eid,
                 mid,
                 event,
-                data,
+                full.get(mid),
                 nested.get(mid),
                 early.get(mid),
-                extra.get(mid, {}),
-                close_meta.get(mid, {}),
                 as_of,
                 event_close,
                 event_pruned,
             )
-            if data:
-                minmax(audit, "per_market_prune", row["pruned_at"])
-                counts[source, row["coverage_month"], "per_market_input"] += 1
-            yield row
 
 
 def by_id(entries):
@@ -796,14 +593,12 @@ def write_batch(batch, parquet, csv_out, totals):
             writer.writerow(cells)
 
 
-def build(index_path, event_path, market_path, out, enrichment_inventory=None):
+def build(index_path, event_path, market_path, out):
     index = json.loads(index_path.read_text(encoding="utf-8"))
     rights = license_metadata(index)
     event_input = bulk_input(index, event_path, "resolved")
     market_input = bulk_input(index, market_path, "resolved-markets")
     as_of = utc(index["updated_at"])
-    input_digests = {e["kind"]: e["sha256"] for e in (event_input, market_input)}
-    enrichments = enrichment_shards(enrichment_inventory, as_of, input_digests)
     version = as_of[:10]
     out.mkdir(parents=True, exist_ok=False)
     counts = Counter()
@@ -816,10 +611,11 @@ def build(index_path, event_path, market_path, out, enrichment_inventory=None):
         TemporaryDirectory(prefix="join-", dir=out) as tmp,
         closing(sqlite3.connect(Path(tmp) / "join.sqlite")) as db,
     ):
-        if stage(db, event_path, market_path, as_of, enrichments) != (
-            event_input["rows"],
-            market_input["rows"],
-        ):
+        input_totals, scoped_markets = stage(db, event_path, market_path, as_of)
+        if input_totals != {
+            "resolved": event_input["rows"],
+            "resolved-markets": market_input["rows"],
+        }:
             raise ValueError("Input row counts differ from bulk index")
         coverage, ranges, totals, names = write_outputs(
             out, flatten(db, counts, audit, as_of), version
@@ -854,12 +650,23 @@ def build(index_path, event_path, market_path, out, enrichment_inventory=None):
                 if not venue or k.startswith(f"{venue}.")
             },
             "source_counts": counts_json(counts, venue),
-            "source_observations": audit,
+            "source_observations": {
+                **{k: v for k, v in audit.items() if k != "pre_close_venues"},
+                "pre_close_venues": [
+                    s for s in audit["pre_close_venues"] if venue in (None, s)
+                ],
+            },
             "inputs": {
                 e["kind"]: {k: e[k] for k in ("rows", "sha256", "name")}
                 for e in (event_input, market_input)
             },
-            "enrichment_sha256": [expected["sha256"] for _, expected in enrichments],
+            "scoped_per_market_input_rows": scoped_markets
+            if venue is None
+            else sum(
+                n
+                for (source, _, stat), n in counts.items()
+                if source == venue and stat == "per_market_input"
+            ),
             "fields": {k: info[1] for k, info in FIELDS.items()},
             "files": {},
         }
@@ -882,7 +689,6 @@ def main():
     parser.add_argument("--index", type=Path, required=True)
     parser.add_argument("--resolved", type=Path, required=True)
     parser.add_argument("--resolved-markets", type=Path, required=True)
-    parser.add_argument("--enrichment-inventory", type=Path)
     parser.add_argument("out", type=Path)
     args = parser.parse_args()
     build(
@@ -890,7 +696,6 @@ def main():
         args.resolved,
         args.resolved_markets,
         args.out,
-        args.enrichment_inventory,
     )
 
 

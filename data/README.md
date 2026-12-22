@@ -68,14 +68,15 @@ python data/build_results.py --index index.json \
 python data/check_results.py results 2026-12-22
 ```
 
-The sample was built from public bulk files. Server-side supplements, when
-available, can add stored labels and price provenance. Parquet preserves
-source text and nulls. CSV uses empty cells for nulls and protects
-spreadsheet formula-like text with a leading apostrophe.
-The `last_price_timing` column records whether the available observation
-evidence places the retained price before or after the stored market close.
-`quarantine_flags` gives reasons for fields withheld where values conflict
-or cannot be verified.
+The flat release covers Kalshi and Polymarket only. Use the existing public
+`resolved` and `resolved-markets` exports for other venues. Parquet preserves
+source text and nulls. CSV uses empty cells for nulls and prefixes
+spreadsheet formula-like text with an apostrophe.
+The public market-close timestamp can reflect a fallback. The flat release
+withholds it and reports last-price timing relative to trading close as
+unknown. The first outcome and the price-history lookup flag can be known
+even where no price is available. `quarantine_flags` gives reasons for
+withheld fields.
 
 For an offline calibration table, install DuckDB and run the example against
 the sample.

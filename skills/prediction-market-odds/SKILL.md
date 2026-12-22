@@ -7,19 +7,15 @@ metadata:
 
 # Prediction-market odds with pdata
 
-pdata covers prediction-market odds, results, history and venue comparisons for public events. Bookmaker lines, private matters and placing trades are out of scope. A short English question or event name works with search_suggest, which can return a verified price in one call.
+pdata covers prediction-market odds, results, history and venue comparisons for public events. Bookmaker lines, private matters and placing trades are out of scope. search_suggest finds the event in one call from a plain question. get_event_brief gives the current price with its time and link.
 
 Citations include pdata.world, the UTC observation time and the event link
 (`event_url`, `pdata_url` or `_meta.cite_as`).
 
 ## Answer a question about odds
 
-The optional `answer` in `search_suggest` includes a fresh firm price.
-Rows can also carry a `quote`: a named outcome, its price and the time it was
-observed. Name that outcome when quoting it.
-`basis=asked_outcome` identifies the requested proposition.
-`basis=leader` identifies the current leader. A result without an answer
-may need a narrower question or more detail from `get_event_brief`.
+Use the search hit's `event_path` to identify the event. In the brief, match
+the outcome to the question and check `quote_tier` before citing the price.
 Venue, year, outcome and resolution rules matter when comparing markets.
 Each venue's price is reported separately.
 

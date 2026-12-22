@@ -16,7 +16,6 @@ import pyarrow.parquet as pq
 from build_results import (
     DAYS,
     EMAIL,
-    EXPIRY_CLOSE_PROXIES,
     FIELD_NAMES,
     FIELDS,
     FORMATS,
@@ -32,9 +31,7 @@ from build_results import (
     csv_cell,
     file_hash,
     key,
-    label,
     license_metadata,
-    result_matches_names,
     row_coverage,
     timestamp,
 )
@@ -47,6 +44,10 @@ def require(condition, error):
 
 def check_row(row, as_of):
     require(row["schema_version"] == VERSION, "Unexpected row schema version")
+    require(
+        row["source"] in VENUES and row["volume_unit"] == "USD",
+        "Invalid venue or volume unit",
+    )
     require(row["status"] in ("closed", "past"), "Unknown archived status")
     require(
         not row["result"] or row["status"] == "closed", "Result without closed status"
@@ -67,57 +68,25 @@ def check_row(row, as_of):
         "Invalid quarantine flags",
     )
     require(
-        "unverified_resolution" not in flags or row["resolved_at"] is None,
-        "Unverified resolution time was retained",
-    )
-    require(
-        "unverified_price_outcome" not in flags or row["price_outcome"] is None,
-        "Unverified price outcome was retained",
-    )
-    names = row["outcome_names"]
-    labels = set()
-    if "conflict" in flags:
-        require(
-            all(
-                row[field] is None
-                for field in ("outcome_names", "price_outcome", "pre_close_outcome")
+        all(
+            row[field] is None
+            for field in (
+                "market_closed_at",
+                "resolved_at",
+                "result_observed_at",
+                "outcome_names",
             )
-            and all(row[f"price_{day}d"] is None for day in DAYS),
-            "Conflicting outcome metadata was retained",
-        )
-    if names:
-        names = json.loads(names)
-        require(
-            isinstance(names, list)
-            and names
-            and all(isinstance(name, str) and name.strip() for name in names),
-            "Invalid outcome names",
-        )
-        labels = {label(name) for name in names}
-        require(
-            result_matches_names(row["result"], labels),
-            "Verdict conflicts with outcome names",
-        )
-        for field in ("price_outcome", "pre_close_outcome"):
-            require(
-                not row[field] or label(row[field]) in labels,
-                "Conflicting price outcome",
-            )
-    if row["price_outcome"] and row["pre_close_outcome"]:
-        require(
-            label(row["price_outcome"]) == label(row["pre_close_outcome"]),
-            "Conflicting last and horizon outcomes",
-        )
-    market_close = row["market_closed_at"]
+        ),
+        "Non-public close, resolution or outcome metadata",
+    )
     event_close = row["event_closed_at"]
     require(
-        not market_close or row["source"] not in EXPIRY_CLOSE_PROXIES,
-        "Scheduled expiry published as market close",
+        not event_close or event_close[:-1] <= as_of[:-1], "Event close after snapshot"
     )
-    for value in (market_close, event_close, row["resolved_at"]):
-        require(
-            not value or value[:-1] <= as_of[:-1], "Close or resolution after snapshot"
-        )
+    require(
+        row["coverage_month"] == (event_close[:7] if event_close else "unknown"),
+        "Coverage month differs from event close",
+    )
     exact = row["last_price_at"]
     since = row["last_price_since"]
     timing = row["last_price_timing"]
@@ -128,33 +97,25 @@ def check_row(row, as_of):
                 for field in (
                     "last_price_at",
                     "last_price_since",
-                    "last_price_fallback",
                     "last_price_timing",
-                    "price_outcome",
                 )
             ),
             "Last-price metadata without a price",
         )
-    else:
+    if {"historical_payout", "last_price_after_close"}.intersection(flags):
         require(
-            "historical_payout" not in flags and "last_price_after_close" not in flags,
-            "Quarantined last price was retained",
+            row["last_price"] is None and row["last_price_fallback"] is None,
+            "Quarantined price or fallback was retained",
         )
-        expected_timing = "unknown"
+    if row["last_price"] is not None:
         if exact:
             timestamp(exact)
             require(
                 exact[:-1] <= as_of[:-1]
-                and (not market_close or exact[:-1] <= market_close[:-1])
                 and (not event_close or exact[:-1] <= event_close[:-1]),
                 "Exact last-price observation after close or snapshot",
             )
-        if market_close:
-            if since and since[:-1] > market_close[:-1]:
-                expected_timing = "after_close"
-            elif exact and exact[:-1] < market_close[:-1]:
-                expected_timing = "before_close"
-        require(timing == expected_timing, "Incorrect last-price timing")
+        require(timing == "unknown", "Timing requires a verified market close")
         if row["last_price_source"] == "legacy_last_trade":
             require(
                 row["source"] == "kalshi"
@@ -166,17 +127,6 @@ def check_row(row, as_of):
                 and not since
                 and row["last_price_fallback"] is None,
                 "Invalid legacy trade",
-            )
-        if row["source"] == "myriad":
-            require(
-                (
-                    labels == {"yes", "no"}
-                    and len(names) == 2
-                    and label(row["price_outcome"]) == "yes"
-                )
-                if row["price_outcome"]
-                else bool({"unverified_price_outcome", "conflict"}.intersection(flags)),
-                "Unverified Myriad price outcome",
             )
     for day in DAYS:
         price, observed, lag = (
@@ -190,17 +140,17 @@ def check_row(row, as_of):
             continue
         close = timestamp(row["pre_close_at"])
         actual = timestamp(observed)
-        require(row["source"] in VENUES, "Early price from an excluded venue")
+        require(
+            row["record_version"] in (1, 2),
+            "Early price without a supported capture version",
+        )
         require(
             close is not None and actual is not None and actual < close,
             "Early price at or after close anchor",
         )
         require(
-            all(
-                bound is None or actual < timestamp(bound)
-                for bound in (market_close, event_close)
-            ),
-            "Early price at or after recorded market or event close",
+            not event_close or actual < timestamp(event_close),
+            "Early price at or after recorded event close",
         )
         require(
             lag is not None and 0 <= lag <= 172800,
@@ -311,12 +261,15 @@ def reconcile(manifest):
             )
             market_count += i.get("per_market_input", 0)
     require(
-        market_count == manifest["inputs"]["resolved-markets"]["rows"],
+        market_count
+        == manifest["scoped_per_market_input_rows"]
+        <= manifest["inputs"]["resolved-markets"]["rows"],
         "Bulk market index row mismatch",
     )
 
 
 def check_manifest(manifest, kind, date, *, static=False):
+    require(kind in KINDS, "Invalid archive kind")
     venue = None if kind == "market-results" else kind.removesuffix("-results")
     require(
         manifest.get("kind") == kind
@@ -356,9 +309,21 @@ def check_manifest(manifest, kind, date, *, static=False):
     require(
         type(manifest.get("rows")) is int and manifest["rows"] >= 0, "Invalid row count"
     )
+    sources = set(VENUES) if venue is None else {venue}
+    require(
+        type(manifest.get("scoped_per_market_input_rows")) is int
+        and 0 <= manifest["scoped_per_market_input_rows"] <= manifest["rows"],
+        "Invalid scoped input count",
+    )
+    require(
+        isinstance(manifest.get("source_counts"), dict)
+        and set(manifest["source_counts"]) <= sources
+        and set(manifest["source_observations"]["pre_close_venues"]) <= sources,
+        "Invalid input venues",
+    )
     coverage = manifest.get("coverage")
     require(
-        isinstance(coverage, dict) and (venue is None or set(coverage) <= {venue}),
+        isinstance(coverage, dict) and set(coverage) <= sources,
         "Invalid coverage venues",
     )
     reason_counts = Counter(dict.fromkeys(QUARANTINE_REASONS, 0))
@@ -418,7 +383,6 @@ def check(directory, date):
                     "publisher",
                     "license",
                     "attribution",
-                    "enrichment_sha256",
                 )
             ),
             "Files refer to different snapshots",
@@ -433,6 +397,7 @@ def check(directory, date):
             == {s: c for s, c in flat["source_counts"].items() if s == venue},
             "Venue manifest source counts differ",
         )
+        reconcile(manifest)
         scanner = ds.dataset(main, format="parquet").scanner(
             filter=ds.field("source") == venue,
             batch_size=20000,
