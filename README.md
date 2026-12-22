@@ -87,9 +87,24 @@ JSON methods return the decoded response unchanged. A Markdown brief (`format="m
 `message`. See the [API reference](https://api.pdata.world/docs) and
 [OpenAPI](https://api.pdata.world/openapi.json).
 
-Runnable examples include [`quickstart.py`](https://github.com/noskillcoding/pdata-client/blob/main/examples/quickstart.py),
-[`poll_watchlist.py`](https://github.com/noskillcoding/pdata-client/blob/main/examples/poll_watchlist.py), and
-[`resolved_archive.py`](https://github.com/noskillcoding/pdata-client/blob/main/examples/resolved_archive.py).
+Install with `python -m pip install pdata-client`. Run these from the repository root.
+The live examples use the key-free pdata.world API.
+
+| Script | Job | Example arguments |
+|---|---|---|
+| [question_odds.py](examples/question_odds.py) | Find an open event and show its current quotes | `"fed decision january"` |
+| [fed_odds.py](examples/fed_odds.py) | Show quotes for one Fed meeting across two selected venue events | `770451 KXFEDDECISION-27JAN` for January 2027 |
+| [compare_rules.py](examples/compare_rules.py) | Read a live matched pair and its detected rule differences | `--contains "shrek"` |
+| [venue_cycle.py](examples/venue_cycle.py) | Estimate a venue's next listing scan, optionally waiting for one refresh | `kalshi` |
+| [price_history_csv.py](examples/price_history_csv.py) | Write daily price observations with UTC timestamps to stdout | `kalshi KXFEDDECISION-27JAN --range 7d` |
+| [news_moves.py](examples/news_moves.py) | Rank moves in the current news feed | `--limit 3` |
+| [calibrate_results.py](examples/calibrate_results.py) | Compute a DuckDB calibration table from local results | `data/sample-market-results.csv --as-of 2026-12-22T04:15:09.944180Z` |
+| [mcp_tools.py](examples/mcp_tools.py) | Negotiate MCP and list tools available to an agent | Run with no arguments |
+
+The Fed example IDs expire as the meeting passes. Use the question example to find current event IDs.
+For watchlist batching and incremental polling, see [poll_watchlist.py](examples/poll_watchlist.py).
+For the nested historical export, see [resolved_archive.py](examples/resolved_archive.py).
+The [flat results sample and build instructions](data/README.md#flat-market-results) cover offline use.
 
 ## The MCP server and the assistant plugins
 

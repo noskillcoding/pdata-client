@@ -1,0 +1,326 @@
+{
+  "recorded_on": "2026-12-22",
+  "rest": {
+    "/api/v1/search/suggest": {
+      "results": [
+        {
+          "kind": "event",
+          "id": "770451",
+          "source": "polymarket",
+          "title": "Fed Decision in January?",
+          "headline": "<b>Fed</b> <b>Decision</b> in <b>January</b>?",
+          "status": "open",
+          "volume_24hr": 608334.667665,
+          "volume": 22912536.86142,
+          "child_count": 5,
+          "url_path": "https://polymarket.com/event/fed-decision-in-january-20260729233815502",
+          "event_path": "/events/polymarket/770451",
+          "event_title": null,
+          "probability": null,
+          "price_basis": null,
+          "prob_24h_change": null,
+          "end_date": "2027-01-28T04:59:00+00:00",
+          "pdata_url": "https://pdata.world/events/polymarket/770451"
+        }
+      ]
+    },
+    "/api/v1/events/polymarket/770451": {
+      "title": "Fed Decision in January?",
+      "source": "polymarket",
+      "closed": false,
+      "pdata_url": "https://pdata.world/events/polymarket/770451",
+      "_meta": {
+        "as_of": "2026-12-22T16:59:45.557728Z"
+      },
+      "markets": [
+        {
+          "quote": {
+            "probability": 0.845,
+            "price_basis": "midpoint",
+            "best_bid": 0.84,
+            "best_ask": 0.85,
+            "last_trade_price": null,
+            "observed_at": "2026-12-22T16:58:54.656614Z"
+          },
+          "question": "Will the Fed increase interest rates by 25 bps after the January 2027 meeting?",
+          "group_item_title": "25 bps increase",
+          "quotable": true,
+          "probability": 0.845,
+          "price_basis": "midpoint"
+        },
+        {
+          "quote": {
+            "probability": 0.145,
+            "price_basis": "midpoint",
+            "best_bid": 0.14,
+            "best_ask": 0.15,
+            "last_trade_price": null,
+            "observed_at": "2026-12-22T16:58:53.747494Z"
+          },
+          "question": "Will there be no change in Fed interest rates after the January 2027 meeting?",
+          "group_item_title": "No change",
+          "quotable": true,
+          "probability": 0.145,
+          "price_basis": "midpoint"
+        }
+      ]
+    },
+    "/api/v1/events/kalshi/KXFEDDECISION-27JAN": {
+      "title": "Fed decision in Jan 2027?",
+      "source": "kalshi",
+      "closed": false,
+      "pdata_url": "https://pdata.world/events/kalshi/KXFEDDECISION-27JAN",
+      "_meta": {
+        "as_of": "2026-12-22T16:59:46.152841Z"
+      },
+      "markets": [
+        {
+          "quote": {
+            "probability": 0.835,
+            "price_basis": "midpoint",
+            "best_bid": 0.83,
+            "best_ask": 0.84,
+            "last_trade_price": 0.83,
+            "observed_at": "2026-12-22T16:58:41.443413Z"
+          },
+          "question": "Will the Federal Reserve Hike rates by 25bps at their January 2027 meeting?",
+          "group_item_title": "Hike 25bps",
+          "quotable": true,
+          "probability": 0.835,
+          "price_basis": "midpoint"
+        },
+        {
+          "quote": {
+            "probability": 0.155,
+            "price_basis": "midpoint",
+            "best_bid": 0.15,
+            "best_ask": 0.16,
+            "last_trade_price": 0.16,
+            "observed_at": "2026-12-22T16:58:46.974084Z"
+          },
+          "question": "Will the Federal Reserve Hike rates by 0bps at their January 2027 meeting?",
+          "group_item_title": "Fed maintains rate",
+          "quotable": true,
+          "probability": 0.155,
+          "price_basis": "midpoint"
+        }
+      ]
+    },
+    "/api/v1/compare/pairs": {
+      "pairs": [
+        {
+          "question": "Will Shrek 5 be delayed?",
+          "outcome": null,
+          "resolution_diff": {
+            "has_material_diff": false,
+            "end_date_gap_hours": 34.02,
+            "resolution_sources": {
+              "kalshi": null,
+              "polymarket": null
+            },
+            "diffs": [
+              {
+                "field": "resolution_source",
+                "by_venue": {
+                  "kalshi": null,
+                  "polymarket": "credible-reporting"
+                },
+                "summary": "Only one venue specifies an explicit resolution source"
+              },
+              {
+                "field": "end_date",
+                "by_venue": {
+                  "kalshi": "2027-07-01",
+                  "polymarket": "2027-06-30"
+                },
+                "summary": "End dates differ by 34.0h (1.4d)"
+              }
+            ]
+          },
+          "left": {
+            "source": "polymarket",
+            "probability": 0.11,
+            "price_basis": "midpoint",
+            "url": "https://pdata.world/events/polymarket/738476"
+          },
+          "right": {
+            "source": "kalshi",
+            "probability": 0.13,
+            "price_basis": "midpoint",
+            "url": "https://pdata.world/events/kalshi/KXMOVIEDELAY-27JUL01"
+          }
+        }
+      ],
+      "_meta": {
+        "as_of": "2026-12-22T16:59:48.310588Z"
+      }
+    },
+    "/api/v1/status": {
+      "as_of": "2026-12-22T16:53:02.141535Z",
+      "_meta": {
+        "canonical_url": "https://api.pdata.world/api/v1/status"
+      },
+      "venues": {
+        "kalshi": {
+          "checked_at": "2026-12-22T16:37:15.640118Z",
+          "cycle_period_s": 1115.955336
+        }
+      }
+    },
+    "/api/v1/events/kalshi/KXFEDDECISION-27JAN/history": {
+      "_meta": {
+        "canonical_url": "https://pdata.world/events/kalshi/KXFEDDECISION-27JAN"
+      },
+      "series": [
+        {
+          "market_id": "KXFEDDECISION-27JAN-H25",
+          "points": [
+            {
+              "t": "2026-12-15T00:00:00Z",
+              "recorded_at": "2026-12-15T23:48:48.547106Z",
+              "probability": 0.785,
+              "price_basis": "midpoint",
+              "volume_24hr": 119620.86
+            },
+            {
+              "t": "2026-12-16T00:00:00Z",
+              "recorded_at": "2026-12-16T23:55:16.408771Z",
+              "probability": 0.785,
+              "price_basis": "midpoint",
+              "volume_24hr": 47028.19
+            }
+          ]
+        }
+      ]
+    },
+    "/api/v1/news/movers": {
+      "last_refreshed_at": "2026-12-22T16:38:55.730954Z",
+      "results": [
+        {
+          "kind": "cluster",
+          "events": [
+            {
+              "kind": "event",
+              "source": "polymarket",
+              "market_id": "2000379",
+              "question": "Will Avengers: Doomsday have the best domestic opening week in 2026?",
+              "d_prob": 20.900000000000006,
+              "pdata_url": "https://pdata.world/events/polymarket/385825",
+              "observed_at": null,
+              "window_hours": 24,
+              "children": [
+                {
+                  "kind": "event",
+                  "source": "polymarket",
+                  "market_id": "2000377",
+                  "question": "Will Spider-Man: Brand New Day have the best domestic opening week in 2026?",
+                  "d_prob": -18.699999999999996,
+                  "pdata_url": "https://pdata.world/events/polymarket/385825",
+                  "observed_at": null,
+                  "window_hours": 24
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "mcp": {
+    "initialize": {
+      "protocolVersion": "2025-06-18",
+      "capabilities": {
+        "logging": {},
+        "prompts": {
+          "listChanged": true
+        },
+        "resources": {
+          "subscribe": false,
+          "listChanged": true
+        },
+        "tools": {
+          "listChanged": true
+        }
+      },
+      "serverInfo": {
+        "name": "pdata \u2014 prediction markets",
+        "version": "2.24.1",
+        "websiteUrl": "https://pdata.world/agents",
+        "icons": [
+          {
+            "src": "https://pdata.world/icon",
+            "mimeType": "image/png",
+            "sizes": [
+              "96x96"
+            ]
+          }
+        ]
+      },
+      "instructions": "Cite pdata.world + UTC time + pdata_url (or _meta.cite_as) for every figure, e.g. https://pdata.world/events/polymarket/31552 \u2014 never api.pdata.world.\nLink events with each item's pdata_url and keep the source line.\nFetch fresh odds, volume, results and history across 14 venues (Polymarket, Kalshi, Manifold, Myriad, Limitless, Predict, Opinion, Gemini, Hyperliquid, MNX, Seer, XO Market, Polymarket US, Crypto.com). Use search for event IDs, fetch for Markdown, search_suggest for IDs, get_event_brief for compact JSON and get_event for detail. Prices are 0\u20131 (news prob 0\u2013100). Volume is in US dollars (notional: one share or contract pays $1) except on Manifold, which uses play-money mana.\nRead the market's quote_tier before quoting. Midpoint is used on two-sided books; spread >10c is unreliable \u2014 label non-firm prices.\nfirm: two-sided <=10c spread, >=$100 USD vol, traded.\nindicative: 10\u201320c spread, <$100 vol, or AMM (not firm).\none_sided: bid or ask only.\nstale: crossed book or price outside tolerance.\nthin: >20c spread or small AMM (unreliable).\nempty: no bid or ask.\nunknown: insufficient quote evidence.\nsettled: closed, resolved, or near 0%/100% past end.\nuntraded: venue reports zero lifetime volume.\nUTC: updated_at=write, changed_at=material change, checked_at=census start, last_trade_at=last trade; _meta.data_as_of dates data, _meta.as_of response. History t=bucket start, recorded_at=write; defaults: 30d, 30 daily pts/series, 4 markets. get_status gives venue completion, cadence and coverage. Use page and page_size on list_events, list_markets and list_news_movers; limit on closing_soon, search_suggest, get_event_similar and compare_pairs; per_category on news_movers_by_category; markets_limit on get_event and get_event_history. view=full expands lean lists/rails. No trading, on-demand quotes, full books or combined odds; check venue resolution rules. Guide: https://pdata.world/agents?utm_source=pdata-mcp."
+    },
+    "tools/list": {
+      "tools": [
+        {
+          "name": "search"
+        },
+        {
+          "name": "fetch"
+        },
+        {
+          "name": "list_events"
+        },
+        {
+          "name": "get_event"
+        },
+        {
+          "name": "get_event_brief"
+        },
+        {
+          "name": "get_event_history"
+        },
+        {
+          "name": "get_event_similar"
+        },
+        {
+          "name": "list_markets"
+        },
+        {
+          "name": "get_market"
+        },
+        {
+          "name": "get_markets"
+        },
+        {
+          "name": "closing_soon"
+        },
+        {
+          "name": "search_suggest"
+        },
+        {
+          "name": "get_summary"
+        },
+        {
+          "name": "get_status"
+        },
+        {
+          "name": "list_countries"
+        },
+        {
+          "name": "list_news_movers"
+        },
+        {
+          "name": "news_movers_by_category"
+        },
+        {
+          "name": "map_heat"
+        },
+        {
+          "name": "map_timeline"
+        },
+        {
+          "name": "compare_pairs"
+        }
+      ]
+    }
+  }
+}

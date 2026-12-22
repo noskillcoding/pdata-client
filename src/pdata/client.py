@@ -13,8 +13,11 @@ from __future__ import annotations
 
 import gzip
 import json
+import math
 import time
 from collections.abc import Iterator, Mapping, Sequence
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from typing import Any, Callable, Literal, TypedDict, overload
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
@@ -248,6 +251,23 @@ def _seg(value: str) -> str:
     return quote(str(value), safe="")
 
 
+def _retry_delay(value: str | None, attempt: int) -> float:
+    if value:
+        try:
+            seconds = float(value)
+        except ValueError:
+            try:
+                retry_at = parsedate_to_datetime(value)
+                if retry_at.tzinfo is None:
+                    retry_at = retry_at.replace(tzinfo=timezone.utc)
+                seconds = (retry_at - datetime.now(timezone.utc)).total_seconds()
+            except (TypeError, ValueError, OverflowError):
+                seconds = math.nan
+        if math.isfinite(seconds):
+            return max(0.0, seconds)
+    return 1.5 * 2**attempt
+
+
 class Client:
     """pdata.world API client.
 
@@ -290,7 +310,8 @@ class Client:
             except HTTPError as err:
                 if err.code in _RETRY_STATUSES and attempt < self.retries:
                     retry_after = err.headers.get("Retry-After") if err.headers else None
-                    time.sleep(float(retry_after) if retry_after else 1.5 * 2**attempt)
+                    err.close()
+                    time.sleep(_retry_delay(retry_after, attempt))
                     attempt += 1
                     continue
                 raise self._error(err) from None
