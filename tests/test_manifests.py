@@ -34,13 +34,27 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(marketplace["version"], self.version)
         self.assertEqual(marketplace["plugins"][0]["version"], self.version)
         self.assertEqual(_load("gemini-extension.json")["version"], self.version)
+        self.assertEqual(_load("plugin.json")["version"], self.version)
 
     def test_every_manifest_points_at_the_hosted_server(self):
         claude = _load(".mcp.json")["mcpServers"]["pdata"]
         gemini = _load("gemini-extension.json")["mcpServers"]["pdata"]
+        copilot = _load("mcp.json")["mcpServers"]["pdata"]
         self.assertEqual((claude["type"], claude["url"]), ("http", MCP_URL))
         self.assertEqual(gemini.get("httpUrl"), MCP_URL)
         self.assertNotIn("url", gemini)
+        self.assertEqual((copilot["type"], copilot["url"]), ("streamable-http", MCP_URL))
+
+    def test_claude_directory_metadata(self):
+        plugin = _load(".claude-plugin/plugin.json")
+        self.assertEqual(plugin["privacyPolicyUrl"], "https://pdata.world/privacy")
+        icon = (ROOT / plugin["icon"]).read_bytes()
+        self.assertEqual(icon[:8], b"\x89PNG\r\n\x1a\n")
+        width = int.from_bytes(icon[16:20], "big")
+        height = int.from_bytes(icon[20:24], "big")
+        self.assertEqual(width, height)
+        self.assertTrue(512 <= width <= 2048)
+        self.assertLess(len(icon), 2_000_000)
 
     def test_names_line_up(self):
         plugin = _load(".claude-plugin/plugin.json")["name"]
@@ -48,9 +62,10 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(entry["name"], plugin)
         self.assertEqual(entry["source"], "./")
         self.assertEqual(_load("gemini-extension.json")["name"], plugin)
-        skill_path = ROOT / "skills" / "pdata-odds" / "SKILL.md"
+        self.assertEqual(_load("plugin.json")["name"], plugin)
+        skill_path = ROOT / "skills" / "prediction-market-odds" / "SKILL.md"
         skill = skill_path.read_text(encoding="utf-8")
-        self.assertTrue(skill.startswith("---\nname: pdata-odds\n"))
+        self.assertTrue(skill.startswith("---\nname: prediction-market-odds\n"))
         self.assertNotIn("top_movers", skill)
         self.assertLess(len(skill_path.read_bytes()), 5000)
 

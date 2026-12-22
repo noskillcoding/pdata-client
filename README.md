@@ -1,5 +1,3 @@
-[English](README.md) | [简体中文](README.zh-CN.md)
-
 # pdata-client
 
 Python client, AI-assistant plugins and sample data for **[pdata.world](https://pdata.world)**,
@@ -114,9 +112,7 @@ pdata.world hosts a read-only MCP server with 20 tools at `https://api.pdata.wor
 over Streamable HTTP. It needs no API key or sign-in. The official MCP registry lists
 the server as `world.pdata/mcp`.
 
-For a first lookup, try [election odds in English](https://pdata.world/agents),
-[北京气温和结算规则 · Qwen Code](https://pdata.world/agents/zh-cn) or
-[भारत की महँगाई · हिंदी](https://pdata.world/agents/hi-in).
+For a first lookup, try [election odds in English](https://pdata.world/agents).
 Ask for the venue, UTC data time and pdata.world event link. Check the outcome and
 rules before comparing odds. For REST, import the
 [Postman collection](https://pdata.world/pdata.postman_collection.json).
@@ -147,9 +143,9 @@ See the Connect section of the [agent guide](https://pdata.world/agents.md) for 
   `claude plugin marketplace add noskillcoding/pdata-client` followed by
   `claude plugin install pdata@pdata-world`.
 - **Gemini CLI** — `gemini extensions install https://github.com/noskillcoding/pdata-client`
-  adds the Streamable HTTP server (`httpUrl`) and auto-discovers `skills/pdata-odds/SKILL.md`.
+  adds the Streamable HTTP server (`httpUrl`) and auto-discovers `skills/prediction-market-odds/SKILL.md`.
 - **Skill installer** — `npx skills add noskillcoding/pdata-client` discovers
-  [`pdata-odds`](https://github.com/noskillcoding/pdata-client/blob/main/skills/pdata-odds/SKILL.md).
+  [`prediction-market-odds`](https://github.com/noskillcoding/pdata-client/blob/main/skills/prediction-market-odds/SKILL.md).
 
 ## What is in this repository
 

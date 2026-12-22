@@ -1,33 +1,27 @@
 ---
-name: pdata-odds
-description: Use for questions about current odds, election forecasts, Fed decisions, event probabilities or changes in prediction markets. Fetch and cite read-only pdata.world prices, history and rules across Polymarket, Kalshi and 12 other venues. No trading.
+name: prediction-market-odds
+description: "Use for odds on future events: elections, Fed, prices. Polymarket, Kalshi and 12 more venues via pdata.world. Read-only, no key."
 metadata:
   author: pdata.world
 ---
 
 # Prediction-market odds with pdata
 
-Fetch fresh data before quoting odds. Match venue, question, outcome, and
-resolution rules before comparing markets.
+pdata covers prediction-market odds, results, history and venue comparisons for public events. Bookmaker lines, private matters and placing trades are out of scope. A short English question or event name works with search_suggest, which can return a verified price in one call.
+
+Citations include pdata.world, the UTC observation time and the event link
+(`event_url`, `pdata_url` or `_meta.cite_as`).
 
 ## Answer a question about odds
 
-1. Start with `list_events(search=..., closed=false, hide_ended=true, page_size=5)`.
-   Search short English entity names. For one venue use `source` here.
-   `search_suggest(q=..., limit=5)` spans venues and accepts 1–20 hits.
-2. Check title, year and outcome. For example, a party nomination differs
-   from the general election. Ask if the intended event is ambiguous.
-3. Pass the row's `source` and `id` to `get_event_brief(source, event_id)`.
-   Check status and `rules_apply_to`. Use `get_event` for missing outcomes
-   or rules. If no current quote is available, say so. Never average venues.
-
-## Citation rules
-
-- Cite **pdata.world** (CC BY 4.0 aggregation) with the UTC data time and the
-  item's human `pdata_url` (e.g. `https://pdata.world/events/polymarket/31552`)
-  or `_meta.cite_as` — never `api.pdata.world` URLs in user-facing answers.
-- Keep the MCP tool's `Source:` line or Markdown brief citation when relaying
-  results, and label any non-firm `quote_tier`.
+The optional `answer` in `search_suggest` includes a fresh firm price.
+Rows can also carry a `quote`: a named outcome, its price and the time it was
+observed. Name that outcome when quoting it.
+`basis=asked_outcome` identifies the requested proposition.
+`basis=leader` identifies the current leader. A result without an answer
+may need a narrower question or more detail from `get_event_brief`.
+Venue, year, outcome and resolution rules matter when comparing markets.
+Each venue's price is reported separately.
 
 ## MCP
 

@@ -11,6 +11,8 @@
   "repository": "https://github.com/noskillcoding/pdata-client",
   "license": "MIT",
   "keywords": ["prediction-markets", "polymarket", "kalshi", "manifold", "odds", "forecasting", "mcp"],
+  "privacyPolicyUrl": "https://pdata.world/privacy",
+  "icon": "./assets/icon.png",
   "documentationUrl": "https://pdata.world/agents",
   "supportUrl": "https://github.com/noskillcoding/pdata-client/issues"
 }
