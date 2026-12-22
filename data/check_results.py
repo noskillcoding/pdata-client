@@ -26,6 +26,7 @@ from build_results import (
     VENUE_TRADE_HISTORY,
     VENUES,
     VERSION,
+    WITHHELD_PRICE,
     counts_json,
     coverage_notes,
     csv_cell,
@@ -102,11 +103,23 @@ def check_row(row, as_of):
             ),
             "Last-price metadata without a price",
         )
-    if {"historical_payout", "last_price_after_close"}.intersection(flags):
+    if WITHHELD_PRICE.intersection(flags):
         require(
             row["last_price"] is None and row["last_price_fallback"] is None,
             "Quarantined price or fallback was retained",
         )
+    require(
+        row["source"] != "polymarket"
+        or row["last_price"] != 0.5
+        or row["result"]
+        or row["last_price_source"] not in ("resolved-markets", "event_summary"),
+        "Possible split payout published as a price",
+    )
+    ours, theirs = row["price_outcome"], row["pre_close_outcome"]
+    require(
+        not (ours and theirs) or ours.strip().casefold() == theirs.strip().casefold(),
+        "Early price is for a different outcome",
+    )
     if row["last_price"] is not None:
         if exact:
             timestamp(exact)

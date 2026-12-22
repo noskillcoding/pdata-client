@@ -33,10 +33,15 @@ KINDS = ("market-results", *(f"{venue}-results" for venue in VENUES))
 STATIC_BULK = "https://api.pdata.world/bulk/"
 LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/"
 QUARANTINE_REASONS = (
+    "ambiguous_split_payout",
     "historical_payout",
     "horizon_after_close",
+    "horizon_conflict",
     "last_price_after_close",
     "unverified_close",
+)
+WITHHELD_PRICE = frozenset(
+    ("ambiguous_split_payout", "historical_payout", "last_price_after_close")
 )
 EMAIL = re.compile(r"(?i)[A-Z0-9.!#$%&'*+/=?^`{|}~-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)+")
 FIELDS = {
@@ -314,6 +319,11 @@ def make_row(
         price = nested["probability"]
         price_basis = "legacy_last_trade"
         outcome = "Yes"
+    # An undecided market pays 0.5 a side. Without a verdict or a price basis the
+    # public file cannot tell that payout from a price.
+    if source == "polymarket" and price == 0.5 and not result and not price_basis:
+        price = None
+        flags.add("ambiguous_split_payout")
     legacy = price_basis == "legacy_last_trade"
     stored_close = utc(data.get("closed_time"))
     # Both feeds can populate this field with a fallback without retaining its origin.
@@ -376,8 +386,7 @@ def make_row(
         "last_price_since": since,
         "last_price_timing": timing,
         "last_price_fallback": data.get("last_price_fallback")
-        if not legacy
-        and not flags.intersection(("historical_payout", "last_price_after_close"))
+        if not legacy and not flags.intersection(WITHHELD_PRICE)
         else None,
         "pre_close_at": anchor,
         "pre_close_outcome": early.get("outcome") if early else None,
@@ -391,8 +400,18 @@ def make_row(
         if nested
         else "pre_close_only",
     }
+    conflict = early and any(
+        ours and theirs and ours.strip().casefold() != theirs.strip().casefold()
+        for ours, theirs in (
+            (outcome, early.get("outcome")),
+            (result, early.get("result")),
+        )
+    )
+    if conflict:
+        flags.add("horizon_conflict")
+        row["pre_close_at"] = row["pre_close_outcome"] = None
     seen_days = set()
-    for observation in (early or {}).get("prices", []):
+    for observation in (early or {}).get("prices", []) if not conflict else ():
         day = observation["days_before_close"]
         if day not in DAYS or day in seen_days:
             raise ValueError("Unknown or repeated price horizon")
