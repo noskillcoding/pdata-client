@@ -42,11 +42,11 @@ commodity, cryptocurrency and weather topics. Of the 1,000 rows, 698 lack a
 one-day price, 625 lack a result, and all 1,000 lack `outcome_names`.
 The calibration filter keeps 52 Kalshi rows from 28 events and 250 Polymarket
 rows from 89 events. Markets from the same event can have correlated outcomes.
-The sample's one-day prices were observed about 24–51 hours before close.
+The sample's one-day prices were observed about 24–51 hours before the recorded close.
 The schema-version 2 sample contains 321 Kalshi trades recovered from
 record version 1, with `legacy_last_trade` provenance and empty observation times.
 
-The flat pdata.world results archive is awaiting publication. The [public bulk index](https://api.pdata.world/bulk/index.json) lists the source exports.
+The full archive covers Kalshi and Polymarket. Its [manifest](https://api.pdata.world/bulk/market-results-latest.json) lists the dated CSV and Parquet files with checksums. The same table is on [Hugging Face](https://huggingface.co/datasets/lowskillcoding/pdata-prediction-markets) and [Kaggle](https://www.kaggle.com/datasets/pdpdpa/pdata-prediction-markets). The [public bulk index](https://api.pdata.world/bulk/index.json) lists the source exports.
 
 The builder combines the dated event and market exports by venue,
 event and market IDs. It distinguishes per-market, event-summary and

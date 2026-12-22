@@ -6,7 +6,7 @@ from pathlib import Path
 
 from _example import run
 
-ARCHIVE_URL = "https://api.pdata.world/bulk/index.json"
+ARCHIVE_URL = "https://api.pdata.world/bulk/market-results-latest.json"
 
 
 def main():
@@ -59,12 +59,10 @@ def main():
     print(
         "The bundled sample is hand-picked to show the format and proves nothing about accuracy."
     )
-    print(
-        f"Flat results archive awaiting publication. Public bulk inputs: {ARCHIVE_URL}"
-    )
+    print(f"Full Kalshi and Polymarket results archive: {ARCHIVE_URL}")
     print(f"Input: {args.archive} | snapshot {as_of} (UTC)")
     print(
-        "In the sample, 1-day prices were observed about 24–51 hours before close. Rows from the same event can be correlated."
+        "In the sample, 1-day prices were observed about 24–51 hours before the recorded close. Rows from the same event can be correlated."
     )
     if not args.show_small_bins:
         print("Bins with fewer than 30 rows are hidden.")
