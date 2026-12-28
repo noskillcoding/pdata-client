@@ -469,7 +469,7 @@ class ReadmeTests(unittest.TestCase):
         called = set(re.findall(r"\bpd\.([a-z_]+)\(", text))
         self.assertGreaterEqual(len(called), 15)
         self.assertEqual(sorted(n for n in called if not hasattr(Client, n)), [])
-        self.assertIn("These rows are made up", text)
+        self.assertIn("are made up to\nshow the shape", text)
         self.assertIn("API 2.30.0", text)
 
 

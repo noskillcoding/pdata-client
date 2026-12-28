@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "pdata",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Read-only prediction-market data from 14 venues through pdata.world's hosted MCP server. No key, no account.",
   "author": { "name": "pdata.world", "url": "https://pdata.world", "email": "support@pdata.world" },
   "homepage": "https://pdata.world/agents",

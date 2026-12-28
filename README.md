@@ -48,20 +48,21 @@ its User-Agent. Pass `user_agent=` to name your own project.
 from pdata import Client, TradeList, explain, to_frame
 
 pd = Client()
-bars = pd.candles("polymarket", "516710", "1h", fill=True)     # prices paid, by hour, with vwap
-trades = pd.trades("polymarket", "516710", start="2026-12-01")  # single trades of one market
-page = pd.fresh_trades(source="polymarket", since="now")        # the newest trades, one page
-live = pd.stream(market_id="polymarket:516710", seconds=600)    # trades as they come
+bars = pd.candles("polymarket", "561261", "1h", fill=True)     # prices paid, by hour, with vwap
+trades = pd.trades("polymarket", "561261", start="2026-12-01")  # single trades of one market
+page = pd.fresh_trades(market_id="polymarket:561261", newest=50)  # its newest trades, one page
+live = pd.stream(market_id="polymarket:561261", seconds=600)    # trades as they come
 pairs = pd.questions(sort="venues")                              # questions that several venues ask
 nvda = pd.company("NVDA")                                        # markets about a company
-book = pd.order_book("polymarket", "516710", amount_usd=500)     # what buying $500 costs now
-who = pd.trade_parties("polymarket", "516710")                   # who took and who made each trade
-top = pd.holders("polymarket", "516710")                         # largest holders of each outcome
+book = pd.order_book("polymarket", "561261", amount_usd=500)     # what buying $500 costs now
+who = pd.trade_parties("polymarket", "561261")                   # who took and who made each trade
+top = pd.holders("polymarket", "561261")                         # largest holders of each outcome
 pay = pd.rewards(source="polymarket")                            # rewards for waiting orders
 files = pd.history("trades", source="polymarket", start="2026-12-01", end="2026-12-08")
 ```
 
-The market IDs here are examples. Find yours with `pd.search("fed decision")`,
+Market 561261 is about the 2028 US presidential election, so these lines work until then.
+Find other markets with `pd.search("fed decision")`,
 `pd.event(source, event_id)["markets"]` or `pd.company("NVDA")["markets"]`.
 
 - **Pages.** `candles` and `trades` read every page by themselves. They stop after
@@ -78,8 +79,8 @@ The market IDs here are examples. Find yours with `pd.search("fed decision")`,
 - **Fresh trades** come from Polymarket within about 6 minutes and from Hyperliquid within
   seconds (Hyperliquid's live feed does not say buy or sell). They are `provisional` until
   the venue's daily file. `_meta.live` gives each venue's delay and `complete_until`.
-- **History files** are Parquet at `https://data.pdata.world/v1/`. `history()` downloads
-  the files of a table and span, checks each one's SHA-256 against the index, and keeps
+- **History files** are Parquet, listed in `https://data.pdata.world/v1/index.json`.
+  `history()` downloads the files of a table and span, checks each one's SHA-256 against the index, and keeps
   them in `pdata-history/` with their folders. It refuses more than `max_bytes` (2 GB by
   default) before it fetches anything. Read the files in `paths`, not the whole folder, with
   DuckDB, Polars or pandas: `duckdb.sql(f"SELECT * FROM read_parquet({files['paths']})")`.
@@ -119,66 +120,67 @@ trades before its `snapshot_before` are in the history files. Limits:
 
 ### Three sample rows per answer
 
-These rows are made up to show the shape. None of the new routes was public when 0.4 was
-written, so nothing could be copied from a real answer.
+Real answers of 27 and 28 December 2026, with fewer columns than you get. Only the wallets,
+names and amounts under `holders`, and the last two rows under `fresh_trades`, are made up to
+show the shape.
 
-`candles("polymarket", "516710", "1h", fill=True)["items"]`
+`candles("polymarket", "561261", "1h", fill=True)["items"]`
 
 | t | open | high | low | close | vwap | volume | cash_volume | trade_count | filled |
 |---|---|---|---|---|---|---|---|---|---|
-| 2026-12-27T13:00:00Z | 0.31 | 0.33 | 0.30 | 0.32 | 0.3163 | 4210 | 1331.5 | 37 | false |
-| 2026-12-27T14:00:00Z | 0.32 | 0.32 | 0.32 | 0.32 | null | 0 | 0 | 0 | true |
-| 2026-12-27T15:00:00Z | 0.33 | 0.35 | 0.33 | 0.34 | 0.3405 | 1880 | 640.1 | 12 | false |
+| 2026-12-27T00:00:00Z | 0.151 | 0.151 | 0.151 | 0.151 | 0.151 | 1 | 0.151 | 1 | false |
+| 2026-12-27T01:00:00Z | 0.151 | 0.151 | 0.151 | 0.151 | null | 0 | 0 | 0 | true |
+| 2026-12-27T02:00:00Z | 0.153 | 0.153 | 0.153 | 0.153 | 0.153 | 326.7974 | 50 | 1 | false |
 
-`trades("polymarket", "516710")["items"]`
+`trades("polymarket", "561261")["items"]`
 
 | traded_at | seq | price | quantity | taker_side | taker_action |
 |---|---|---|---|---|---|
-| 2026-12-27T15:58:41Z | 0 | 0.34 | 250 | yes | buy |
-| 2026-12-27T15:58:41Z | 1 | 0.34 | 40 | no | sell |
-| 2026-12-27T15:41:07Z | 0 | 0.335 | 1200 | no | buy |
+| 2026-12-27T23:12:43Z | 1 | 0.16 | 34734.6275 | yes | buy |
+| 2026-12-27T22:39:53Z | 1 | 0.159 | 6.2893 | yes | buy |
+| 2026-12-27T22:17:38Z | 1 | 0.159 | 62.8931 | yes | buy |
 
 `fresh_trades(source="polymarket")["entries"]`
 
 | n | kind | source | traded_at | price | quantity | taker_side | status | from, to |
 |---|---|---|---|---|---|---|---|---|
-| 104 | trade | polymarket | 2026-12-28T11:52:03Z | 0.36 | 120 | yes | provisional | |
-| 106 | replace | polymarket | | | | | | 11:52:00 to 11:53:00, two trades |
-| 107 | gap | polymarket | | | | | | from 11:56:00, `to: null`, `open` |
+| 357299 | trade | polymarket | 2026-12-28T22:24:19Z | 0.171 | 10.4094 | yes | provisional | |
+| 357310 | replace | polymarket | | | | | | 22:24:00 to 22:25:00, two trades |
+| 357311 | gap | polymarket | | | | | | from 22:26:00, `to: null`, `open` |
 
-`questions()["items"]`
+`questions(sort="venues")["items"]`
 
 | question_id | title | venues | volume_24hr_usd | tickers |
 |---|---|---|---|---|
-| prop_fed_2027_01_cut | Fed rate cut at the January 2027 meeting | polymarket 1, kalshi 1 | 412000 | |
-| prop_nvda_q4_beat | Nvidia beats revenue estimates for Q4 FY2027 | kalshi 1, polymarket 1 | 58200 | NVDA |
-| prop_btc_150k_2026 | Bitcoin above $150,000 on 31 December 2026 | polymarket 1, kalshi 1, limitless 1 | 1290000 | |
+| prop_4ae740aa636c2254 | 2028 U.S. Presidential Election winner? | polymarket 60, kalshi 54, predict 49, … | 1127976 | |
+| prop_65ea0870355b4665 | 2028 Democratic presidential nominee | kalshi 89, polymarket 60, predict 53, … | 2448290 | |
+| prop_fc62c74c7b8f3eb0 | 2028 Republican presidential nominee | kalshi 70, polymarket 43, predict 42, … | 1686785 | |
 
 `companies()["items"]`
 
 | company_id | name | ticker | open_markets | volume_24hr | sources |
 |---|---|---|---|---|---|
-| nvidia | NVIDIA Corporation | NVDA | 41 | 1882000 | kalshi, polymarket |
-| tesla | Tesla, Inc. | TSLA | 63 | 954000 | kalshi, polymarket, manifold |
-| openai | OpenAI | null | 88 | 702000 | polymarket, kalshi, manifold |
+| anthropic | Anthropic PBC | ANT | 734 | 3136241 | gemini, hyperliquid, kalshi, … |
+| nvidia | NVIDIA Corporation | NVDA | 1313 | 1263267 | gemini, hyperliquid, kalshi, … |
+| openai | OpenAI Group PBC | null | 816 | 1148919 | gemini, kalshi, limitless, … |
 
 `company("NVDA")["markets"]`
 
 | source | id | question | relationship_type | match_type | confidence | event_type |
 |---|---|---|---|---|---|---|
-| kalshi | KXNVDAREV-27FEB-T68 | Nvidia Q4 revenue above $68 billion? | issuer | ticker | 1.0 | earnings |
-| polymarket | 701234 | Nvidia largest company in the world on 31 March? | ranking | name | 0.9 | ranking |
-| polymarket | 702345 | Will Nvidia announce a new data-centre GPU by June? | product | product | 0.8 | product |
+| xo | 72298 | NVIDIA restatement by March 31, 2027? | issuer | name | 0.9 | legal |
+| polymarket | 7362309 | Will the average Ornn H200 rental price in December 2026 be above $5.50? | product | product | 0.75 | product |
+| kalshi | KXJENSENOUT-26 | Will the CEO of NVIDIA Corporation leave in 2026? | issuer | series | 0.95 | leadership |
 
-`order_book("polymarket", "516710")`: `bids`, `asks`, then `buy_yes` and `buy_no`
+`order_book("polymarket", "561261")`: `bids`, `asks`, then `buy_yes` and `buy_no`
 
 | part | price | contracts | usd | average_price |
 |---|---|---|---|---|
-| bids[0] | 0.35 | 5200 | 1820 | |
-| asks[0] | 0.36 | 3100 | 1116 | |
-| buy_yes[0] (amount_usd 100) | | 277.78 | 100 | 0.36 |
+| bids[0] | 0.166 | 20 | 3.32 | |
+| asks[0] | 0.171 | 2494.1813 | 426.5 | |
+| buy_yes[0] (amount_usd 500) | | 2921.48 | 500 | 0.1711 |
 
-`holders("polymarket", "516710")["outcomes"]`
+`holders("polymarket", "561261")["outcomes"]`
 
 | outcome | wallet.short | wallet.name | quantity |
 |---|---|---|---|
@@ -190,17 +192,16 @@ written, so nothing could be copied from a real answer.
 
 | source | market_id | program | daily_amount_usd | max_spread | min_size |
 |---|---|---|---|---|---|
-| polymarket | 516710 | liquidity | 250 | 0.035 | 100 |
-| polymarket | 601122 | liquidity | 120 | 0.03 | 50 |
-| polymarket | 588890 | liquidity | 40 | 0.045 | 20 |
+| polymarket | 1107878 | liquidity | 5000 | 0.035 | 50 |
+| polymarket | 1553591 | liquidity | 1500 | 0.035 | 200 |
+| polymarket | 2749439 | liquidity | 1500 | 0.025 | 100 |
 
-`history("trades", source="polymarket")["files"]`
+`history("trades", source="polymarket", start="2026-12-26", end="2026-12-28")["files"]`
 
 | path | rows | provisional | status |
 |---|---|---|---|
-| trades/source=polymarket/month=2026-12/day-26-part-0-r1.parquet | 3 | false | pass |
-| trades/source=polymarket/month=2026-12/day-27-part-0-p1.parquet | 3 | true | unchecked |
-| candles_hourly/source=polymarket/year=2026/month-12-part-0-r1.parquet (table `candles_hourly`) | 3 | false | pass |
+| trades/source=polymarket/month=2026-12/day-26-part-0-r1.parquet | 428016 | false | pass |
+| trades/source=polymarket/month=2026-12/day-27-part-0-r1.parquet | 422607 | false | pass |
 
 ### Dune's column, our column
 
@@ -328,7 +329,7 @@ The [flat results sample and build instructions](data/README.md#flat-market-resu
 
 ## The MCP server and the assistant plugins
 
-pdata.world hosts a read-only MCP server with 20 tools at `https://api.pdata.world/mcp`
+pdata.world hosts a read-only MCP server with 22 tools at `https://api.pdata.world/mcp`
 over Streamable HTTP. It needs no API key or sign-in. The official MCP registry lists
 the server as `world.pdata/mcp`.
 
