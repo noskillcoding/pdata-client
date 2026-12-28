@@ -34,29 +34,242 @@ pip install pdata-client
 pip install git+https://github.com/noskillcoding/pdata-client
 ```
 
-The client uses only the standard library and runs on Python 3.9 or later. To embed it,
-copy [`src/pdata/client.py`](https://github.com/noskillcoding/pdata-client/blob/main/src/pdata/client.py) and [`src/pdata/_version.py`](https://github.com/noskillcoding/pdata-client/blob/main/src/pdata/_version.py)
-into the same package. It sends `pdata-client/<version> (+https://pdata.world/agents)` as
+The client uses only the standard library and runs on Python 3.9 or later. `to_frame`
+needs pandas (`pip install "pdata-client[pandas]"`); nothing else does. To embed the client,
+copy the files of [`src/pdata/`](https://github.com/noskillcoding/pdata-client/tree/main/src/pdata/)
+into one package. It sends `pdata-client/<version> (+https://pdata.world/agents)` as
 its User-Agent. Pass `user_agent=` to name your own project.
+
+## New in 0.4
+
+0.4 follows API 2.29.0 and 2.30.0. One line each:
+
+```python
+from pdata import Client, TradeList, explain, to_frame
+
+pd = Client()
+bars = pd.candles("polymarket", "516710", "1h", fill=True)     # prices paid, by hour, with vwap
+trades = pd.trades("polymarket", "516710", start="2026-12-01")  # single trades of one market
+page = pd.fresh_trades(source="polymarket", since="now")        # the newest trades, one page
+live = pd.stream(market_id="polymarket:516710", seconds=600)    # trades as they come
+pairs = pd.questions(sort="venues")                              # questions that several venues ask
+nvda = pd.company("NVDA")                                        # markets about a company
+book = pd.order_book("polymarket", "516710", amount_usd=500)     # what buying $500 costs now
+who = pd.trade_parties("polymarket", "516710")                   # who took and who made each trade
+top = pd.holders("polymarket", "516710")                         # largest holders of each outcome
+pay = pd.rewards(source="polymarket")                            # rewards for waiting orders
+files = pd.history("trades", source="polymarket", start="2026-12-01", end="2026-12-08")
+```
+
+The market IDs here are examples. Find yours with `pd.search("fed decision")`,
+`pd.event(source, event_id)["markets"]` or `pd.company("NVDA")["markets"]`.
+
+- **Pages.** `candles` and `trades` read every page by themselves. They stop after
+  `max_items` rows (100,000 candles, 10,000 trades by default). Then `stopped_early` is
+  true, and `next_cursor` goes on: pass it as `cursor`.
+- **What is missing stays with the rows.** `gaps` lists spans the files lack, `note` says
+  what else to know, and `complete_until` says up to when the trades are complete. A gap is
+  missing data, not a time without trading. `to_frame(answer)` (needs pandas) keeps these
+  in `frame.attrs` and warns when the rows are not the whole span.
+- **`fill=True`** gives a bar for every hour or day from the first trade to the payout. A
+  bar without trades repeats the last price, has no volume and says `filled: true`. Nothing
+  is filled inside a gap.
+- **`vwap`** is the average price of the first outcome, weighted by contracts.
+- **Fresh trades** come from Polymarket within about 6 minutes and from Hyperliquid within
+  seconds (Hyperliquid's live feed does not say buy or sell). They are `provisional` until
+  the venue's daily file. `_meta.live` gives each venue's delay and `complete_until`.
+- **History files** are Parquet at `https://data.pdata.world/v1/`. `history()` downloads
+  the files of a table and span, checks each one's SHA-256 against the index, and keeps
+  them in `pdata-history/` with their folders. It refuses more than `max_bytes` (2 GB by
+  default) before it fetches anything. Read the files in `paths`, not the whole folder, with
+  DuckDB, Polars or pandas: `duckdb.sql(f"SELECT * FROM read_parquet({files['paths']})")`.
+  Once the final file of a day is in the folder, `history()` deletes the provisional one if it wrote
+  it itself, and lists it in `removed`. It deletes nothing else in the folder.
+
+### Fresh trades: three kinds of entry
+
+Every entry of `fresh_trades` and `stream` has a delivery number `n` and a `kind`:
+
+| `kind` | What it means | What to do |
+|---|---|---|
+| `trade` | One trade | Add it |
+| `replace` | A correction: every trade of `source` from `from` to `to` is now the list in `trades` (it may be empty) | Remove what you hold of that venue in that span, then add these. Never add them on top |
+| `gap` | Trades from `from` to `to` may be missing (`open`), came after all (`filled`), or come only with the daily file (`lost`). `to: null`: it goes on | Do not read the span as "no trades". A later `gap` with the same `gap_id` closes it |
+
+Entries come as the server sends them. `explain(entry)` gives one sentence that says the
+same. `TradeList` does the work:
+
+```python
+book = TradeList()
+for entry in pd.stream(source="polymarket", max_items=500):
+    book.add(entry)
+    if entry["kind"] != "trade":
+        print(explain(entry))
+book.trades     # every trade as it stands now, oldest first
+book.open_gaps  # spans that may still miss trades
+book.cursor     # pd.stream(since=book.cursor) goes on from here later
+```
+
+`stream()` goes on by itself. The server ends each stream after 30 to 40 minutes; the client
+reconnects with `Last-Event-ID` and misses nothing. After a network error, 429 or 503 it
+waits as long as `Retry-After` says. A cursor older than about 72 hours raises
+`CursorExpired`, a `PdataError` with code `cursor_expired`: go on from its `cursor`; the
+trades before its `snapshot_before` are in the history files. Limits:
+5 streams per address, 20 without a filter by market, event, ticker or question.
+
+### Three sample rows per answer
+
+These rows are made up to show the shape. None of the new routes was public when 0.4 was
+written, so nothing could be copied from a real answer.
+
+`candles("polymarket", "516710", "1h", fill=True)["items"]`
+
+| t | open | high | low | close | vwap | volume | cash_volume | trade_count | filled |
+|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-27T13:00:00Z | 0.31 | 0.33 | 0.30 | 0.32 | 0.3163 | 4210 | 1331.5 | 37 | false |
+| 2026-12-27T14:00:00Z | 0.32 | 0.32 | 0.32 | 0.32 | null | 0 | 0 | 0 | true |
+| 2026-12-27T15:00:00Z | 0.33 | 0.35 | 0.33 | 0.34 | 0.3405 | 1880 | 640.1 | 12 | false |
+
+`trades("polymarket", "516710")["items"]`
+
+| traded_at | seq | price | quantity | taker_side | taker_action |
+|---|---|---|---|---|---|
+| 2026-12-27T15:58:41Z | 0 | 0.34 | 250 | yes | buy |
+| 2026-12-27T15:58:41Z | 1 | 0.34 | 40 | no | sell |
+| 2026-12-27T15:41:07Z | 0 | 0.335 | 1200 | no | buy |
+
+`fresh_trades(source="polymarket")["entries"]`
+
+| n | kind | source | traded_at | price | quantity | taker_side | status | from, to |
+|---|---|---|---|---|---|---|---|---|
+| 104 | trade | polymarket | 2026-12-28T11:52:03Z | 0.36 | 120 | yes | provisional | |
+| 106 | replace | polymarket | | | | | | 11:52:00 to 11:53:00, two trades |
+| 107 | gap | polymarket | | | | | | from 11:56:00, `to: null`, `open` |
+
+`questions()["items"]`
+
+| question_id | title | venues | volume_24hr_usd | tickers |
+|---|---|---|---|---|
+| prop_fed_2027_01_cut | Fed rate cut at the January 2027 meeting | polymarket 1, kalshi 1 | 412000 | |
+| prop_nvda_q4_beat | Nvidia beats revenue estimates for Q4 FY2027 | kalshi 1, polymarket 1 | 58200 | NVDA |
+| prop_btc_150k_2026 | Bitcoin above $150,000 on 31 December 2026 | polymarket 1, kalshi 1, limitless 1 | 1290000 | |
+
+`companies()["items"]`
+
+| company_id | name | ticker | open_markets | volume_24hr | sources |
+|---|---|---|---|---|---|
+| nvidia | NVIDIA Corporation | NVDA | 41 | 1882000 | kalshi, polymarket |
+| tesla | Tesla, Inc. | TSLA | 63 | 954000 | kalshi, polymarket, manifold |
+| openai | OpenAI | null | 88 | 702000 | polymarket, kalshi, manifold |
+
+`company("NVDA")["markets"]`
+
+| source | id | question | relationship_type | match_type | confidence | event_type |
+|---|---|---|---|---|---|---|
+| kalshi | KXNVDAREV-27FEB-T68 | Nvidia Q4 revenue above $68 billion? | issuer | ticker | 1.0 | earnings |
+| polymarket | 701234 | Nvidia largest company in the world on 31 March? | ranking | name | 0.9 | ranking |
+| polymarket | 702345 | Will Nvidia announce a new data-centre GPU by June? | product | product | 0.8 | product |
+
+`order_book("polymarket", "516710")`: `bids`, `asks`, then `buy_yes` and `buy_no`
+
+| part | price | contracts | usd | average_price |
+|---|---|---|---|---|
+| bids[0] | 0.35 | 5200 | 1820 | |
+| asks[0] | 0.36 | 3100 | 1116 | |
+| buy_yes[0] (amount_usd 100) | | 277.78 | 100 | 0.36 |
+
+`holders("polymarket", "516710")["outcomes"]`
+
+| outcome | wallet.short | wallet.name | quantity |
+|---|---|---|---|
+| Yes | 0x9b8a…d2c3 | made-up-name | 88000 |
+| Yes | 0x1f3a…b1c2 | null | 12000 |
+| No | 0x1f3a…b1c2 | null | 5000 |
+
+`rewards(source="polymarket")["items"]`
+
+| source | market_id | program | daily_amount_usd | max_spread | min_size |
+|---|---|---|---|---|---|
+| polymarket | 516710 | liquidity | 250 | 0.035 | 100 |
+| polymarket | 601122 | liquidity | 120 | 0.03 | 50 |
+| polymarket | 588890 | liquidity | 40 | 0.045 | 20 |
+
+`history("trades", source="polymarket")["files"]`
+
+| path | rows | provisional | status |
+|---|---|---|---|
+| trades/source=polymarket/month=2026-12/day-26-part-0-r1.parquet | 3 | false | pass |
+| trades/source=polymarket/month=2026-12/day-27-part-0-p1.parquet | 3 | true | unchecked |
+| candles_hourly/source=polymarket/year=2026/month-12-part-0-r1.parquet (table `candles_hourly`) | 3 | false | pass |
+
+### Dune's column, our column
+
+For readers of Dune's `prediction_markets` tables (`trades`, `ohlcv_hourly`,
+`open_interest_hourly`, `markets`). In the first seven rows, pdata's column says what the
+table in the [agent guide](https://pdata.world/agents.md) says; here "Where" names the
+client's methods.
+
+| Dune's column | pdata's column | Where |
+|---|---|---|
+| `trade_id` | `trade_id` (null on Polymarket, which gives none) | `fresh_trades` |
+| `tx_hash` | `transaction_hash` | Polymarket: `trade_parties` |
+| `trader_address` | `taker.wallet`; the makers in `trade_parties` | `fresh_trades` |
+| `amount_usd` | `cash_volume` | `fresh_trades`, `candles`, history files |
+| side (`BUY` or `SELL`) | `taker_action` (`buy`, `sell`); `taker_side` is the outcome the taker ended up holding (see below) | `fresh_trades`, `trades` |
+| `fee_usd` | not given | |
+| block time (`executed_at`) | `traded_at`; `seen_at` is when pdata read it | `fresh_trades`, `trades` |
+| `venue` | `source` | everywhere |
+| `market_id` | `market_id`. On Polymarket it is Polymarket's numeric market ID, not the condition ID | everywhere |
+| `num_contracts` | `quantity` | `fresh_trades`, `trades` |
+| `price` (probability of Yes) | `price`: price of the market's first outcome, 0 to 1 | `fresh_trades`, `trades` |
+| `block_month` | the folder `month=` or `year=` of a file | history files |
+| `hour` (`ohlcv_hourly`) | `t`; `hour_start` in the files | `candles(..., "1h")`, `candles_hourly` |
+| `open`, `high`, `low`, `close` | the same; `open_prob` to `close_prob` in the files | `candles`, `candles_hourly`, `market_days` |
+| `close` of a settled market's last candle (the settlement value) | `close` stays the last trade; that bar has `payout` | `candles` |
+| `vwap` | `vwap` | `candles` |
+| `volume_contracts` | `volume` | `candles`, `candles_hourly`, `market_days` |
+| `volume_usd` | `cash_volume` | `candles`, `candles_hourly`, `market_days` |
+| `trade_count` | `trade_count` (as the venue counts trades: do not compare across venues) | `candles` |
+| `is_forward_filled` | `filled` (with `fill=True`) | `candles` |
+| `market_oi_yes_contracts` (`open_interest_hourly`) | `open_interest`, once a day (contracts on Kalshi, dollars on Polymarket); each change in the table `open_interest` | `market_days`, `open_interest` |
+| `yes_outcome_name`, `no_outcome_name` | `yes_name`, `no_name` | history file `markets` |
+| `market_end_time`, `settlement_ts` | `end_date`, `settled_at` | history file `markets` |
+| `resolved_outcome`, `settlement_value_usd` | `resolved_outcome`, `settlement_value` | history file `markets` |
+| `floor_strike`, `cap_strike` | `strike_low`, `strike_high` | history file `markets` |
+| `is_parlay` | parlays are left out; their daily totals are in `series_days` | history files |
+
+pdata's `taker_side` is the outcome the taker ended up holding: buying the first outcome
+and selling the second are both `yes`. Kalshi gives the side about seven weeks after a
+trade; until then it is null.
 
 ## What the client covers
 
-API 2.24.0 serves REST at `https://api.pdata.world/api/v1` with no API key or signup.
+API 2.30.0 serves REST at `https://api.pdata.world/api/v1` with no API key or signup.
 
 | Method | API operation | What it returns |
 |---|---|---|
 | `markets(**filters)`, `iter_markets(...)` | `GET /markets` | Markets, one page or all pages |
 | `market(source, id)` | `GET /markets/{source}/{id}` | One market |
-| `markets_batch(ids)` | `GET /markets/batch` | Up to 50 markets by `source:market_id`, with missing keys in `not_found` |
+| `markets_batch(ids)` | `GET /markets/batch` | Up to 50 markets by `source:market_id`, with missing keys in `not_found`; `include_archived=True` adds final records |
 | `top_movers(...)`, `closing_soon(...)` | `GET /markets/top-movers`, `/markets/closing-soon` | Large 24-hour price changes or upcoming closes |
 | `events(**filters)`, `iter_events(...)` | `GET /events` | Events that group the markets of a question |
 | `events_batch(ids, ...)` | `GET /events/batch` | Up to 50 events by `source:event_id`, with optional `include_markets=True` |
 | `event(source, id)` | `GET /events/{source}/{id}` | One event with its markets or archived results |
 | `event_brief(source, id, format="md")` | `GET /events/{source}/{id}/brief` | A compact event brief, as JSON or Markdown (`"md"` / `"markdown"`) |
-| `event_history(source, id, range=...)` | `GET /events/{source}/{id}/history` | Price and 24-hour volume series for `24h`, `7d`, `30d` or `all` |
+| `event_history(source, id, range=...)` | `GET /events/{source}/{id}/history` | Price and 24-hour volume series for `24h` to `1y` or `all`, or `start` and `end`; `interval="1h"`; `price="trades"` |
 | `similar_events(source, id)` | `GET /events/{source}/{id}/similar` | Similar events |
 | `compare_pairs(left=..., right=...)` | `GET /compare/pairs` | Matched questions across any two public venues with `resolution_diff` and `match_confidence` |
-| `search(q)` | `GET /search/suggest` | Events and markets by title |
+| `search(q, ticker=..., closed=...)` | `GET /search/suggest` | Events and markets by title, by company, or also those that are over |
+| `candles(source, id, interval, fill=...)` | `GET /markets/{source}/{id}/candles` | Prices paid by hour or day, with `vwap`, all pages |
+| `trades(source, id, start=..., end=...)` | `GET /markets/{source}/{id}/trades` | Single trades of one market, all pages |
+| `fresh_trades(...)`, `stream(...)` | `GET /trades`, `/trades/stream` | The newest trades of Polymarket and Hyperliquid, a page or as they come |
+| `questions(...)`, `iter_questions(...)`, `question(id)` | `GET /questions`, `/questions/{id}` | Questions that two or more venues ask |
+| `companies(query)`, `company(ticker)` | `GET /companies`, `/companies/{ticker}` | Companies and the open markets about them |
+| `order_book(source, id)` | `GET /markets/{source}/{id}/book` | The order book now, and what buying an amount costs |
+| `trade_parties(source, id)`, `holders(source, id)`, `wallet(source, wallet)` | `GET .../trades/parties`, `.../holders`, `/wallets/...` | Who traded and who holds, on Polymarket |
+| `rewards(...)` | `GET /rewards` | Rewards that venues pay now |
+| `history_index()`, `history_volume()` | `GET /history/index`, `/history/volume` | What the history files hold; volume by day, week or month |
+| `history_files(table, ...)`, `history(table, ...)` | `https://data.pdata.world/v1/index.json` | The files of a table and span, listed or downloaded and checked |
 | `status()` | `GET /status` | API version, clocks, `capabilities`, `observed_coverage` and `hot_set_freshness` for all 14 venues |
 | `summary()` | `GET /summary` | Per-venue counts and 24-hour volume |
 | `news_movers(...)` | `GET /news/movers` | Stories grouped from qualifying price moves |
@@ -100,8 +313,15 @@ The live examples use the key-free pdata.world API.
 | [news_moves.py](examples/news_moves.py) | Rank moves in the current news feed | `--limit 3` |
 | [calibrate_results.py](examples/calibrate_results.py) | Compute a DuckDB calibration table from local results | `data/sample-market-results.csv --as-of 2026-12-22T04:15:09.944180Z` |
 | [mcp_tools.py](examples/mcp_tools.py) | List MCP tools and call `search_suggest` | Run with no arguments |
+| [fed_vs_two_year.py](examples/fed_vs_two_year.py) | A Fed market's daily prices beside your two-year yields | `polymarket <market_id> your_yields.csv` |
+| [earnings_vs_stock.py](examples/earnings_vs_stock.py) | An earnings market's hourly prices beside your share prices | `kalshi <market_id> your_prices.csv`, or `--ticker NVDA` to find one |
+| [gpu_rental_vs_nvda.py](examples/gpu_rental_vs_nvda.py) | A market about Nvidia beside your GPU rental prices | `polymarket <market_id> your_gpu_prices.csv`, or `--ticker NVDA` |
 
 The Fed example IDs expire as the meeting passes. Use the question example to find current event IDs.
+The last three examples put pdata's prices beside a series that you bring as a CSV: a date
+or UTC time, then a number. The files in [`examples/data/`](examples/data/) are made up, to
+show the format. Each example writes one row per day or hour with both sides, and says on
+stderr which spans either side lacks. It does not say what the comparison shows.
 For watchlist batching and incremental polling, see [poll_watchlist.py](examples/poll_watchlist.py).
 For the nested historical export, see [resolved_archive.py](examples/resolved_archive.py).
 The [flat results sample and build instructions](data/README.md#flat-market-results) cover offline use.
@@ -157,6 +377,7 @@ See the Connect section of the [agent guide](https://pdata.world/agents.md) for 
 | [`apify/`](https://github.com/noskillcoding/pdata-client/tree/main/apify/) | Source of an Apify actor that returns events with current prices |
 | [`data/`](https://github.com/noskillcoding/pdata-client/tree/main/data/) | Historical samples of the bulk files, CC BY 4.0 |
 | [`examples/`](https://github.com/noskillcoding/pdata-client/tree/main/examples/) | Runnable scripts and an MCP client config |
+| [`history/`](https://github.com/noskillcoding/pdata-client/tree/main/history/) | Rebuild a day of Kalshi trades from Kalshi's public files and compare it with ours |
 
 ## Other ways to get the same data
 

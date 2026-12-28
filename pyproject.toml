@@ -11,7 +11,7 @@ requires-python = ">=3.9"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "pdata.world" }]
-keywords = ["prediction markets", "polymarket", "kalshi", "manifold", "api client", "open data"]
+keywords = ["prediction markets", "polymarket", "kalshi", "manifold", "api client", "open data", "trades", "ohlcv"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",
@@ -30,6 +30,10 @@ classifiers = [
   "Typing :: Typed",
 ]
 dependencies = []
+
+[project.optional-dependencies]
+# Only `to_frame` uses it; everything else runs on the standard library.
+pandas = ["pandas>=1.3"]
 
 [project.urls]
 Homepage = "https://pdata.world"

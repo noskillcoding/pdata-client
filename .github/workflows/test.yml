@@ -16,6 +16,9 @@ jobs:
         include:
           - python: "3.9"
             os: ubuntu-24.04
+          # The oldest Python that history/ promises to run on.
+          - python: "3.11"
+            os: ubuntu-24.04
           - python: "3.14"
             os: ubuntu-latest
     steps:
@@ -26,6 +29,9 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: pip install .
+      - name: DuckDB for the tests of history/ (not for Python 3.9)
+        if: matrix.python != '3.9'
+        run: pip install -r history/requirements.txt
       - run: python -m unittest discover -s tests -v
         env:
           PDATA_LIVE: ${{ github.event_name == 'schedule' && '1' || '' }}

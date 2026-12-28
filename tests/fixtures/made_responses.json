@@ -1,0 +1,1018 @@
+{
+ "_made": "MADE, NOT RECORDED: built on 2026-12-28 with the response models of the pdata API (branch lvl/all) by make_made_responses.py. Every value is invented.",
+ "candles": [
+  {
+   "source": "polymarket",
+   "market_id": "516710",
+   "event_id": "23656",
+   "question": "Will the Fed cut rates at its January 2027 meeting?",
+   "interval": "1h",
+   "day_timezone": "UTC",
+   "price_basis": "trade",
+   "first_day": "2026-12-01",
+   "last_day": "2026-12-27",
+   "complete_until": "2026-12-28T00:00:00Z",
+   "gaps": [
+    {
+     "start": "2026-12-27T16:00:00Z",
+     "end": "2026-12-27T18:00:00Z",
+     "reason": "Polymarket's list of trades did not answer; the day's file will have them."
+    }
+   ],
+   "items": [
+    {
+     "t": "2026-12-27T13:00:00Z",
+     "open": 0.31,
+     "high": 0.33,
+     "low": 0.3,
+     "close": 0.32,
+     "volume": 4210.0,
+     "cash_volume": 1331.5,
+     "trade_count": 37,
+     "provisional": false,
+     "vwap": 0.3163,
+     "filled": false,
+     "payout": null
+    },
+    {
+     "t": "2026-12-27T14:00:00Z",
+     "open": 0.32,
+     "high": 0.32,
+     "low": 0.32,
+     "close": 0.32,
+     "volume": 0.0,
+     "cash_volume": 0.0,
+     "trade_count": 0,
+     "provisional": false,
+     "vwap": null,
+     "filled": true,
+     "payout": null
+    },
+    {
+     "t": "2026-12-27T15:00:00Z",
+     "open": 0.33,
+     "high": 0.35,
+     "low": 0.33,
+     "close": 0.34,
+     "volume": 1880.0,
+     "cash_volume": 640.1,
+     "trade_count": 12,
+     "provisional": false,
+     "vwap": 0.3405,
+     "filled": false,
+     "payout": null
+    }
+   ],
+   "next_cursor": "c1.516710.1766851200",
+   "note": null,
+   "_meta": {
+    "venues": {},
+    "attribution": "Data aggregated by pdata.world (https://pdata.world) from Polymarket, Kalshi, Manifold, Myriad, Limitless, Predict, Opinion, Gemini, Hyperliquid, MNX, Seer, XO Market, Polymarket US and Crypto.com; CC BY 4.0; source data \u00a9 each venue.",
+    "canonical_url": "https://api.pdata.world/api/v1/markets/polymarket/516710/candles",
+    "as_of": "2026-12-28T12:00:00Z",
+    "docs": "https://api.pdata.world/docs",
+    "cite_as": "According to pdata.world (made example). https://api.pdata.world/api/v1/markets/polymarket/516710/candles",
+    "source_url": null
+   }
+  },
+  {
+   "source": "polymarket",
+   "market_id": "516710",
+   "event_id": "23656",
+   "question": "Will the Fed cut rates at its January 2027 meeting?",
+   "interval": "1h",
+   "day_timezone": "UTC",
+   "price_basis": "trade",
+   "first_day": "2026-12-01",
+   "last_day": "2026-12-27",
+   "complete_until": "2026-12-28T00:00:00Z",
+   "gaps": [
+    {
+     "start": "2026-12-27T16:00:00Z",
+     "end": "2026-12-27T18:00:00Z",
+     "reason": "Polymarket's list of trades did not answer; the day's file will have them."
+    }
+   ],
+   "items": [
+    {
+     "t": "2026-12-27T18:00:00Z",
+     "open": 0.34,
+     "high": 0.36,
+     "low": 0.34,
+     "close": 0.36,
+     "volume": 950.0,
+     "cash_volume": 336.2,
+     "trade_count": 9,
+     "provisional": true,
+     "vwap": 0.3539,
+     "filled": false,
+     "payout": null
+    }
+   ],
+   "next_cursor": null,
+   "note": "Hours without trades inside a gap of the files are not filled.",
+   "_meta": {
+    "venues": {},
+    "attribution": "Data aggregated by pdata.world (https://pdata.world) from Polymarket, Kalshi, Manifold, Myriad, Limitless, Predict, Opinion, Gemini, Hyperliquid, MNX, Seer, XO Market, Polymarket US and Crypto.com; CC BY 4.0; source data \u00a9 each venue.",
+    "canonical_url": "https://api.pdata.world/api/v1/markets/polymarket/516710/candles",
+    "as_of": "2026-12-28T12:00:00Z",
+    "docs": "https://api.pdata.world/docs",
+    "cite_as": "According to pdata.world (made example). https://api.pdata.world/api/v1/markets/polymarket/516710/candles",
+    "source_url": null
+   }
+  }
+ ],
+ "market_trades": [
+  {
+   "source": "polymarket",
+   "market_id": "516710",
+   "event_id": "23656",
+   "question": "Will the Fed cut rates at its January 2027 meeting?",
+   "first_day": "2026-12-01",
+   "last_day": "2026-12-27",
+   "complete_until": "2026-12-28T00:00:00Z",
+   "provisional_from": "2026-12-27T17:00:00Z",
+   "gaps": [],
+   "items": [
+    {
+     "traded_at": "2026-12-27T15:58:41Z",
+     "seq": 0,
+     "price": 0.34,
+     "quantity": 250.0,
+     "taker_side": "yes",
+     "taker_action": "buy"
+    },
+    {
+     "traded_at": "2026-12-27T15:58:41Z",
+     "seq": 1,
+     "price": 0.34,
+     "quantity": 40.0,
+     "taker_side": "no",
+     "taker_action": "sell"
+    }
+   ],
+   "next_cursor": "t1.516710.2",
+   "note": null,
+   "_meta": {
+    "venues": {},
+    "attribution": "Data aggregated by pdata.world (https://pdata.world) from Polymarket, Kalshi, Manifold, Myriad, Limitless, Predict, Opinion, Gemini, Hyperliquid, MNX, Seer, XO Market, Polymarket US and Crypto.com; CC BY 4.0; source data \u00a9 each venue.",
+    "canonical_url": "https://api.pdata.world/api/v1/markets/polymarket/516710/trades",
+    "as_of": "2026-12-28T12:00:00Z",
+    "docs": "https://api.pdata.world/docs",
+    "cite_as": "According to pdata.world (made example). https://api.pdata.world/api/v1/markets/polymarket/516710/trades",
+    "source_url": null
+   }
+  },
+  {
+   "source": "polymarket",
+   "market_id": "516710",
+   "event_id": "23656",
+   "question": "Will the Fed cut rates at its January 2027 meeting?",
+   "first_day": "2026-12-01",
+   "last_day": "2026-12-27",
+   "complete_until": "2026-12-28T00:00:00Z",
+   "provisional_from": "2026-12-27T17:00:00Z",
+   "gaps": [
+    {
+     "start": "2026-12-27T16:00:00Z",
+     "end": "2026-12-27T18:00:00Z",
+     "reason": "Polymarket's list of trades did not answer; the day's file will have them."
+    }
+   ],
+   "items": [
+    {
+     "traded_at": "2026-12-27T15:41:07Z",
+     "seq": 0,
+     "price": 0.335,
+     "quantity": 1200.0,
+     "taker_side": "no",
+     "taker_action": "buy"
+    }
+   ],
+   "next_cursor": null,
+   "note": null,
+   "_meta": {
+    "venues": {},
+    "attribution": "Data aggregated by pdata.world (https://pdata.world) from Polymarket, Kalshi, Manifold, Myriad, Limitless, Predict, Opinion, Gemini, Hyperliquid, MNX, Seer, XO Market, Polymarket US and Crypto.com; CC BY 4.0; source data \u00a9 each venue.",
+    "canonical_url": "https://api.pdata.world/api/v1/markets/polymarket/516710/trades",
+    "as_of": "2026-12-28T12:00:00Z",
+    "docs": "https://api.pdata.world/docs",
+    "cite_as": "According to pdata.world (made example). https://api.pdata.world/api/v1/markets/polymarket/516710/trades",
+    "source_url": null
+   }
+  }
+ ],
+ "fresh_trades": {
+  "entries": [
+   {
+    "n": "104",
+    "kind": "trade",
+    "trade_id": null,
+    "traded_at": "2026-12-28T11:52:03Z",
+    "seen_at": "2026-12-28T11:57:40Z",
+    "source": "polymarket",
+    "market_id": "516710",
+    "event_id": "23656",
+    "price": 0.36,
+    "quantity": 120.0,
+    "cash_volume": 43.2,
+    "taker_side": "yes",
+    "taker_action": "buy",
+    "status": "provisional",
+    "taker": {
+     "wallet": "0x1f3a9c2b7d5e4f60718293a4b5c6d7e8f9a0b1c2",
+     "name": null,
+     "profile_url": null
+    }
+   },
+   {
+    "n": "105",
+    "kind": "trade",
+    "trade_id": "8812734",
+    "traded_at": "2026-12-28T11:58:10Z",
+    "seen_at": "2026-12-28T11:58:11Z",
+    "source": "hyperliquid",
+    "market_id": "@412",
+    "event_id": "@412",
+    "price": 0.71,
+    "quantity": 15.0,
+    "cash_volume": 10.65,
+    "taker_side": "yes",
+    "taker_action": null,
+    "status": "provisional",
+    "taker": null
+   },
+   {
+    "n": "106",
+    "kind": "replace",
+    "source": "polymarket",
+    "from": "2026-12-28T11:52:00Z",
+    "to": "2026-12-28T11:53:00Z",
+    "revision": 2,
+    "trades": [
+     {
+      "trade_id": null,
+      "traded_at": "2026-12-28T11:52:03Z",
+      "source": "polymarket",
+      "market_id": "516710",
+      "event_id": "23656",
+      "price": 0.36,
+      "quantity": 100.0,
+      "cash_volume": 36.0,
+      "taker_side": "yes",
+      "taker_action": "buy",
+      "status": "provisional",
+      "taker": {
+       "wallet": "0x1f3a9c2b7d5e4f60718293a4b5c6d7e8f9a0b1c2",
+       "name": null
+      }
+     },
+     {
+      "trade_id": null,
+      "traded_at": "2026-12-28T11:52:40Z",
+      "source": "polymarket",
+      "market_id": "516710",
+      "event_id": "23656",
+      "price": 0.36,
+      "quantity": 20.0,
+      "cash_volume": 7.2,
+      "taker_side": "yes",
+      "taker_action": "buy",
+      "status": "provisional",
+      "taker": {
+       "wallet": "0x1f3a9c2b7d5e4f60718293a4b5c6d7e8f9a0b1c2",
+       "name": null
+      }
+     }
+    ]
+   },
+   {
+    "n": "107",
+    "kind": "gap",
+    "gap_id": "polymarket-1766923000",
+    "source": "polymarket",
+    "from": "2026-12-28T11:56:00Z",
+    "to": null,
+    "state": "open",
+    "reason": "Polymarket's list of trades did not answer.",
+    "noted_at": "2026-12-28T11:59:00Z"
+   }
+  ],
+  "next": "107",
+  "_meta": {
+   "venues": {},
+   "attribution": "Data aggregated by pdata.world (https://pdata.world) from Polymarket, Kalshi, Manifold, Myriad, Limitless, Predict, Opinion, Gemini, Hyperliquid, MNX, Seer, XO Market, Polymarket US and Crypto.com; CC BY 4.0; source data \u00a9 each venue.",
+   "canonical_url": "https://api.pdata.world/api/v1/trades?source=polymarket,hyperliquid&since=103",
+   "as_of": "2026-12-28T12:00:00Z",
+   "docs": "https://api.pdata.world/docs",
+   "data_as_of": "2026-12-28T12:00:00Z",
+   "live": {
+    "polymarket": {
+     "complete_until": "2026-12-28T11:56:00Z",
+     "complete_except": [
+      {
+       "n": "107",
+       "kind": "gap",
+       "gap_id": "polymarket-1766923000",
+       "source": "polymarket",
+       "from": "2026-12-28T11:56:00Z",
+       "to": null,
+       "state": "open",
+       "reason": "Polymarket's list of trades did not answer.",
+       "noted_at": "2026-12-28T11:59:00Z"
+      }
+     ],
+     "newest_trade": "2026-12-28T11:52:03Z",
+     "delay_half_seconds": 310.0,
+     "delay_p95_seconds": null,
+     "delay_p99_seconds": null,
+     "collected": true,
+     "note": "Polymarket's own list of trades can be up to 5 minutes old when it is read."
+    }
+   },
+   "note": "Trades are `provisional` until the day's final file is published. The live service then compares them and sends corrections (`kind: replace`) for three days. A span whose trades may be missing is told as `kind: gap`, in its place in the series."
+  }
+ },
+ "fresh_trades_tail": {
+  "entries": [],
+  "next": "107",
+  "_meta": {
+   "venues": {},
+   "attribution": "Data aggregated by pdata.world (https://pdata.world) from Polymarket, Kalshi, Manifold, Myriad, Limitless, Predict, Opinion, Gemini, Hyperliquid, MNX, Seer, XO Market, Polymarket US and Crypto.com; CC BY 4.0; source data \u00a9 each venue.",
+   "canonical_url": "https://api.pdata.world/api/v1/trades?source=polymarket,hyperliquid&since=103",
+   "as_of": "2026-12-28T12:00:00Z",
+   "docs": "https://api.pdata.world/docs",
+   "data_as_of": "2026-12-28T12:00:00Z",
+   "live": {
+    "polymarket": {
+     "complete_until": "2026-12-28T11:56:00Z",
+     "complete_except": [
+      {
+       "n": "107",
+       "kind": "gap",
+       "gap_id": "polymarket-1766923000",
+       "source": "polymarket",
+       "from": "2026-12-28T11:56:00Z",
+       "to": null,
+       "state": "open",
+       "reason": "Polymarket's list of trades did not answer.",
+       "noted_at": "2026-12-28T11:59:00Z"
+      }
+     ],
+     "newest_trade": "2026-12-28T11:52:03Z",
+     "delay_half_seconds": 310.0,
+     "delay_p95_seconds": null,
+     "delay_p99_seconds": null,
+     "collected": true,
+     "note": "Polymarket's own list of trades can be up to 5 minutes old when it is read."
+    }
+   },
+   "note": "Trades are `provisional` until the day's final file is published. The live service then compares them and sends corrections (`kind: replace`) for three days. A span whose trades may be missing is told as `kind: gap`, in its place in the series."
+  }
+ },
+ "fresh_trades_expired": {
+  "code": "cursor_expired",
+  "message": "This cursor is older than the trades kept for fresh reading (about 72 hours), or not one of ours. Go on from `detail.cursor`; trades that arrived before `detail.snapshot_before` are in the daily files (/api/v1/history/index).",
+  "detail": {
+   "cursor": "90",
+   "snapshot_before": "2026-12-25T12:00:00Z"
+  }
+ },
+ "stream": [
+  "event: markets\ndata: {\"all_markets\":false,\"markets\":[{\"source\":\"polymarket\",\"market_id\":\"516710\",\"event_id\":\"23656\",\"title\":\"Will the Fed cut rates at its January 2027 meeting?\",\"url\":\"https://pdata.world/events/polymarket/23656\",\"close_at\":\"2027-01-27T19:00:00Z\",\"last_price\":0.36,\"volume_24h\":81234.5,\"open_interest\":402113.0,\"figures_at\":\"2026-12-28T11:55:00Z\"}]}\n\nid: 104\nevent: trade\ndata: {\"n\":\"104\",\"kind\":\"trade\",\"trade_id\":null,\"traded_at\":\"2026-12-28T11:52:03Z\",\"seen_at\":\"2026-12-28T11:57:40Z\",\"source\":\"polymarket\",\"market_id\":\"516710\",\"event_id\":\"23656\",\"price\":0.36,\"quantity\":120.0,\"cash_volume\":43.2,\"taker_side\":\"yes\",\"taker_action\":\"buy\",\"status\":\"provisional\",\"taker\":{\"wallet\":\"0x1f3a9c2b7d5e4f60718293a4b5c6d7e8f9a0b1c2\",\"name\":null}}\n\n: still here\nid: 105\n\nid: 106\nevent: replace\ndata: {\"n\":\"106\",\"kind\":\"replace\",\"source\":\"polymarket\",\"from\":\"2026-12-28T11:52:00Z\",\"to\":\"2026-12-28T11:53:00Z\",\"revision\":2,\"trades\":[{\"trade_id\":null,\"traded_at\":\"2026-12-28T11:52:03Z\",\"source\":\"polymarket\",\"market_id\":\"516710\",\"event_id\":\"23656\",\"price\":0.36,\"quantity\":100.0,\"cash_volume\":36.0,\"taker_side\":\"yes\",\"taker_action\":\"buy\",\"status\":\"provisional\",\"taker\":{\"wallet\":\"0x1f3a9c2b7d5e4f60718293a4b5c6d7e8f9a0b1c2\",\"name\":null}},{\"trade_id\":null,\"traded_at\":\"2026-12-28T11:52:40Z\",\"source\":\"polymarket\",\"market_id\":\"516710\",\"event_id\":\"23656\",\"price\":0.36,\"quantity\":20.0,\"cash_volume\":7.2,\"taker_side\":\"yes\",\"taker_action\":\"buy\",\"status\":\"provisional\",\"taker\":{\"wallet\":\"0x1f3a9c2b7d5e4f60718293a4b5c6d7e8f9a0b1c2\",\"name\":null}}]}\n\nid: 106\nevent: reconnect\nretry: 1000\ndata: {\"reason\": \"a stream lives about half an hour; come back now\"}\n\n",
+  "event: markets\ndata: {\"all_markets\":false,\"markets\":[{\"source\":\"polymarket\",\"market_id\":\"516710\",\"event_id\":\"23656\",\"title\":\"Will the Fed cut rates at its January 2027 meeting?\",\"url\":\"https://pdata.world/events/polymarket/23656\",\"close_at\":\"2027-01-27T19:00:00Z\",\"last_price\":0.36,\"volume_24h\":81234.5,\"open_interest\":402113.0,\"figures_at\":\"2026-12-28T11:55:00Z\"}]}\n\nid: 107\nevent: gap\ndata: {\"n\":\"107\",\"kind\":\"gap\",\"gap_id\":\"polymarket-1766923000\",\"source\":\"polymarket\",\"from\":\"2026-12-28T11:56:00Z\",\"to\":null,\"state\":\"open\",\"reason\":\"Polymarket's list of trades did not answer.\",\"noted_at\":\"2026-12-28T11:59:00Z\"}\n\nid: 108\nevent: trade\ndata: {\"n\":\"108\",\"kind\":\"trade\",\"trade_id\":null,\"traded_at\":\"2026-12-28T11:59:30Z\",\"seen_at\":\"2026-12-28T12:02:10Z\",\"source\":\"polymarket\",\"market_id\":\"516710\",\"event_id\":\"23656\",\"price\":0.37,\"quantity\":10.0,\"cash_volume\":3.7,\"taker_side\":\"yes\",\"taker_action\":\"buy\",\"status\":\"provisional\",\"taker\":{\"wallet\":\"0x1f3a9c2b7d5e4f60718293a4b5c6d7e8f9a0b1c2\",\"name\":null}}\n\n",
+  "id: 109\nevent: gap\ndata: {\"n\":\"109\",\"kind\":\"gap\",\"gap_id\":\"polymarket-1766923000\",\"source\":\"polymarket\",\"from\":\"2026-12-28T11:56:00Z\",\"to\":\"2026-12-28T12:01:00Z\",\"state\":\"filled\",\"reason\":\"Polymarket's list of trades did not answer.\",\"noted_at\":\"2026-12-28T12:03:00Z\"}\n\n"
+ ],
+ "stream_expired_event": "event: expired\ndata: {\"cursor\": \"200\", \"snapshot_before\": \"2026-12-25T12:00:00Z\"}\n\n",
+ "stream_410": {
+  "error": "This cursor is older than the trades kept here, or not one of ours.",
+  "cursor": "200",
+  "snapshot_before": "2026-12-25T12:00:00Z",
+  "hint": "Trades that arrived before `snapshot_before` are in the published files. Go on from `cursor`."
+ },
+ "questions": [
+  {
+   "layer": "strict",
+   "items": [
+    {
+     "question_id": "prop_fed_2027_01_cut",
+     "layer": "strict",
+     "title": "Fed rate cut at the January 2027 meeting",
+     "category": "Economics",
+     "status": "open",
+     "venues": [
+      {
+       "source": "polymarket",
+       "markets": 1
+      },
+      {
+       "source": "kalshi",
+       "markets": 1
+      }
+     ],
+     "markets": 2,
+     "volume_24hr_usd": 412000.0,
+     "open_interest_usd": 3810000.0,
+     "tickers": [],
+     "varies": null
+    },
+    {
+     "question_id": "prop_nvda_q4_beat",
+     "layer": "strict",
+     "title": "Nvidia beats revenue estimates for Q4 FY2027",
+     "category": "Business",
+     "status": "open",
+     "venues": [
+      {
+       "source": "kalshi",
+       "markets": 1
+      },
+      {
+       "source": "polymarket",
+       "markets": 1
+      }
+     ],
+     "markets": 2,
+     "volume_24hr_usd": 58200.0,
+     "open_interest_usd": 230500.0,
+     "tickers": [
+      "NVDA"
+     ],
+     "varies": null
+    }
+   ],
+   "next_cursor": "q.2",
+   "note": null,
+   "_meta": {
+    "venues": {},
+    "attribution": "Data aggregated by pdata.world (https://pdata.world) from Polymarket, Kalshi, Manifold, Myriad, Limitless, Predict, Opinion, Gemini, Hyperliquid, MNX, Seer, XO Market, Polymarket US and Crypto.com; CC BY 4.0; source data \u00a9 each venue.",
+    "canonical_url": "https://api.pdata.world/api/v1/questions",
+    "as_of": "2026-12-28T12:00:00Z",
+    "docs": "https://api.pdata.world/docs"
+   }
+  },
+  {
+   "layer": "strict",
+   "items": [
+    {
+     "question_id": "prop_btc_150k_2026",
+     "layer": "strict",
+     "title": "Bitcoin above $150,000 on 31 December 2026",
+     "category": "Crypto",
+     "status": "open",
+     "venues": [
+      {
+       "source": "polymarket",
+       "markets": 1
+      },
+      {
+       "source": "kalshi",
+       "markets": 1
+      },
+      {
+       "source": "limitless",
+       "markets": 1
+      }
+     ],
+     "markets": 3,
+     "volume_24hr_usd": 1290000.0,
+     "open_interest_usd": null,
+     "tickers": [],
+     "varies": null
+    }
+   ],
+   "next_cursor": null,
+   "note": null,
+   "_meta": {
+    "venues": {},
+    "attribution": "Data aggregated by pdata.world (https://pdata.world) from Polymarket, Kalshi, Manifold, Myriad, Limitless, Predict, Opinion, Gemini, Hyperliquid, MNX, Seer, XO Market, Polymarket US and Crypto.com; CC BY 4.0; source data \u00a9 each venue.",
+    "canonical_url": "https://api.pdata.world/api/v1/questions",
+    "as_of": "2026-12-28T12:00:00Z",
+    "docs": "https://api.pdata.world/docs"
+   }
+  }
+ ],
+ "companies": {
+  "items": [
+   {
+    "company_id": "nvidia",
+    "name": "NVIDIA Corporation",
+    "ticker": "NVDA",
+    "mic": "XNAS",
+    "listed": true,
+    "open_markets": 41,
+    "volume_24hr": 1882000.0,
+    "sources": [
+     "kalshi",
+     "polymarket"
+    ]
+   },
+   {
+    "company_id": "tesla",
+    "name": "Tesla, Inc.",
+    "ticker": "TSLA",
+    "mic": "XNAS",
+    "listed": true,
+    "open_markets": 63,
+    "volume_24hr": 954000.0,
+    "sources": [
+     "kalshi",
+     "polymarket",
+     "manifold"
+    ]
+   },
+   {
+    "company_id": "openai",
+    "name": "OpenAI",
+    "ticker": null,
+    "mic": null,
+    "listed": false,
+    "open_markets": 88,
+    "volume_24hr": 702000.0,
+    "sources": [
+     "polymarket",
+     "kalshi",
+     "manifold"
+    ]
+   }
+  ],
+  "total": 3,
+  "_meta": {
+   "venues": {},
+   "attribution": "Data aggregated by pdata.world (https://pdata.world) from Polymarket, Kalshi, Manifold, Myriad, Limitless, Predict, Opinion, Gemini, Hyperliquid, MNX, Seer, XO Market, Polymarket US and Crypto.com; CC BY 4.0; source data \u00a9 each venue.",
+   "canonical_url": "https://api.pdata.world/api/v1/companies",
+   "as_of": "2026-12-28T12:00:00Z",
+   "docs": "https://api.pdata.world/docs"
+  }
+ },
+ "company": {
+  "company_id": "nvidia",
+  "name": "NVIDIA Corporation",
+  "former_names": [],
+  "listed": true,
+  "listings": [
+   {
+    "ticker": "NVDA",
+    "mic": "XNAS",
+    "listed_from": "1999-01-22",
+    "listed_to": null
+   }
+  ],
+  "open_markets": 41,
+  "by_event_type": {
+   "earnings": 6,
+   "price": 30,
+   "product": 5
+  },
+  "by_source": {
+   "kalshi": 22,
+   "polymarket": 19
+  },
+  "also_listed_as": [],
+  "markets": [
+   {
+    "source": "kalshi",
+    "id": "KXNVDAREV-27FEB-T68",
+    "event_id": "KXNVDAREV-27FEB",
+    "slug": null,
+    "question": "Nvidia Q4 revenue above $68 billion?",
+    "group_item_title": null,
+    "description": null,
+    "image": null,
+    "icon": null,
+    "outcomes": [],
+    "outcome_prices": [],
+    "quotable": null,
+    "quote_tier": null,
+    "probability": 0.62,
+    "price_basis": null,
+    "best_bid": null,
+    "best_ask": null,
+    "last_trade_price": null,
+    "last_trade_at": null,
+    "best_bid_size": null,
+    "best_ask_size": null,
+    "spread": null,
+    "active": true,
+    "venue_active": null,
+    "accepting_orders": null,
+    "is_expired": false,
+    "closed": false,
+    "start_date": null,
+    "end_date": null,
+    "closed_time": null,
+    "result": null,
+    "volume": null,
+    "volume_24hr": null,
+    "prob_24h_change": null,
+    "volume_24h_change": null,
+    "normalized_vol_24hr": null,
+    "normalized_volume": null,
+    "liquidity": null,
+    "categories": [],
+    "countries": [],
+    "changed_at": null,
+    "checked_at": null,
+    "updated_at": "2026-12-28T11:50:00Z",
+    "fetched_at": "2026-12-28T11:50:00Z",
+    "added_at": null,
+    "tracked_under_24h": false,
+    "url": null,
+    "event_title": null,
+    "chart_24h": null,
+    "pdata_url": "https://pdata.world/events/kalshi/KXNVDAREV-27FEB",
+    "relationship_type": "issuer",
+    "match_type": "ticker",
+    "confidence": 1.0,
+    "event_type": "earnings"
+   }
+  ],
+  "_meta": {
+   "venues": {},
+   "attribution": "Data aggregated by pdata.world (https://pdata.world) from Polymarket, Kalshi, Manifold, Myriad, Limitless, Predict, Opinion, Gemini, Hyperliquid, MNX, Seer, XO Market, Polymarket US and Crypto.com; CC BY 4.0; source data \u00a9 each venue.",
+   "canonical_url": "https://api.pdata.world/api/v1/companies/NVDA",
+   "as_of": "2026-12-28T12:00:00Z",
+   "docs": "https://api.pdata.world/docs"
+  }
+ },
+ "rewards": {
+  "items": [
+   {
+    "source": "polymarket",
+    "level": "market",
+    "market_id": "516710",
+    "event_id": "23656",
+    "question": "Will the Fed cut rates at its January 2027 meeting?",
+    "program": "liquidity",
+    "program_id": null,
+    "daily_amount_usd": 250.0,
+    "period_amount_usd": null,
+    "max_spread": 0.035,
+    "min_size": 100.0,
+    "target_size": null,
+    "discount_factor": null,
+    "sponsored_amount_usd": null,
+    "valid_from": null,
+    "valid_to": null,
+    "observed_at": "2026-12-28T11:00:00Z",
+    "pdata_url": "https://pdata.world/events/polymarket/23656"
+   }
+  ],
+  "sources": [
+   {
+    "source": "polymarket",
+    "settings": 5120,
+    "checked_at": "2026-12-28T11:00:00Z",
+    "stale": false
+   }
+  ],
+  "_meta": {
+   "venues": {},
+   "attribution": "Data aggregated by pdata.world (https://pdata.world) from Polymarket, Kalshi, Manifold, Myriad, Limitless, Predict, Opinion, Gemini, Hyperliquid, MNX, Seer, XO Market, Polymarket US and Crypto.com; CC BY 4.0; source data \u00a9 each venue.",
+   "canonical_url": "https://api.pdata.world/api/v1/rewards",
+   "as_of": "2026-12-28T12:00:00Z",
+   "docs": "https://api.pdata.world/docs"
+  }
+ },
+ "order_book": {
+  "source": "polymarket",
+  "market_id": "516710",
+  "event_id": "23656",
+  "question": "Will the Fed cut rates at its January 2027 meeting?",
+  "outcome": "Yes",
+  "other_outcome": "No",
+  "live": true,
+  "reason": null,
+  "read_at": "2026-12-28T11:59:58Z",
+  "age_seconds": 2.0,
+  "best_bid": 0.35,
+  "best_ask": 0.36,
+  "spread": 0.01,
+  "quote_tier": null,
+  "usd_within_2c": null,
+  "levels_total": null,
+  "bids": [
+   {
+    "price": 0.35,
+    "contracts": 5200.0,
+    "usd": 1820.0
+   }
+  ],
+  "asks": [
+   {
+    "price": 0.36,
+    "contracts": 3100.0,
+    "usd": 1116.0
+   }
+  ],
+  "buy_yes": [
+   {
+    "amount_usd": 100.0,
+    "spent_usd": 100.0,
+    "contracts": 277.78,
+    "average_price": 0.36,
+    "worst_price": 0.36,
+    "complete": true
+   }
+  ],
+  "buy_no": [],
+  "fee_note": null,
+  "pdata_url": null,
+  "_meta": {
+   "venues": {},
+   "attribution": "Data aggregated by pdata.world (https://pdata.world) from Polymarket, Kalshi, Manifold, Myriad, Limitless, Predict, Opinion, Gemini, Hyperliquid, MNX, Seer, XO Market, Polymarket US and Crypto.com; CC BY 4.0; source data \u00a9 each venue.",
+   "canonical_url": "https://api.pdata.world/api/v1/markets/polymarket/516710/book",
+   "as_of": "2026-12-28T12:00:00Z",
+   "docs": "https://api.pdata.world/docs",
+   "cite_as": "According to pdata.world (made example). https://api.pdata.world/api/v1/markets/polymarket/516710/book",
+   "source_url": null
+  }
+ },
+ "trade_parties": {
+  "source": "polymarket",
+  "market_id": "516710",
+  "event_id": "23656",
+  "question": null,
+  "live": true,
+  "reason": null,
+  "note": null,
+  "roles_known": true,
+  "covered_from": "2026-12-28T11:00:00Z",
+  "covered_to": "2026-12-28T11:52:03Z",
+  "read_at": "2026-12-28T12:00:00Z",
+  "transactions": [
+   {
+    "transaction_hash": "0xabababababababababababababababababababababababababababababababab",
+    "transaction_url": "https://polygonscan.com/tx/0xabababababababababababababababababababababababababababababababab",
+    "traded_at": "2026-12-28T11:52:03Z",
+    "takers": 1,
+    "note": null,
+    "parties": [
+     {
+      "wallet": {
+       "wallet": "0x1f3a9c2b7d5e4f60718293a4b5c6d7e8f9a0b1c2",
+       "short": "0x1f3a\u2026b1c2",
+       "name": null,
+       "profile_url": "https://polymarket.com/profile/0x1f3a9c2b7d5e4f60718293a4b5c6d7e8f9a0b1c2"
+      },
+      "role": "taker",
+      "met": null,
+      "side": "buy",
+      "outcome": "Yes",
+      "outcome_index": 0,
+      "price": 0.36,
+      "quantity": 120.0,
+      "cash_volume": 43.2
+     },
+     {
+      "wallet": {
+       "wallet": "0x9b8a7c6d5e4f30211203f4e5d6c7b8a9f0e1d2c3",
+       "short": "0x9b8a\u2026d2c3",
+       "name": "made-up-name",
+       "profile_url": "https://polymarket.com/profile/0x9b8a7c6d5e4f30211203f4e5d6c7b8a9f0e1d2c3"
+      },
+      "role": "maker",
+      "met": "0x1f3a9c2b7d5e4f60718293a4b5c6d7e8f9a0b1c2",
+      "side": "sell",
+      "outcome": "Yes",
+      "outcome_index": 0,
+      "price": 0.36,
+      "quantity": 120.0,
+      "cash_volume": 43.2
+     }
+    ]
+   }
+  ],
+  "_meta": {
+   "venues": {},
+   "attribution": "Data aggregated by pdata.world (https://pdata.world) from Polymarket, Kalshi, Manifold, Myriad, Limitless, Predict, Opinion, Gemini, Hyperliquid, MNX, Seer, XO Market, Polymarket US and Crypto.com; CC BY 4.0; source data \u00a9 each venue.",
+   "canonical_url": "https://api.pdata.world/api/v1/markets/polymarket/516710/trades/parties",
+   "as_of": "2026-12-28T12:00:00Z",
+   "docs": "https://api.pdata.world/docs",
+   "cite_as": "According to pdata.world (made example). https://api.pdata.world/api/v1/markets/polymarket/516710/trades/parties",
+   "source_url": null
+  }
+ },
+ "holders": {
+  "source": "polymarket",
+  "market_id": "516710",
+  "event_id": "23656",
+  "question": null,
+  "live": true,
+  "reason": null,
+  "note": null,
+  "read_at": "2026-12-28T12:00:00Z",
+  "outcomes": [
+   {
+    "outcome": "Yes",
+    "outcome_index": 0,
+    "token_id": "7123",
+    "holders": [
+     {
+      "wallet": {
+       "wallet": "0x9b8a7c6d5e4f30211203f4e5d6c7b8a9f0e1d2c3",
+       "short": "0x9b8a\u2026d2c3",
+       "name": "made-up-name",
+       "profile_url": "https://polymarket.com/profile/0x9b8a7c6d5e4f30211203f4e5d6c7b8a9f0e1d2c3"
+      },
+      "quantity": 88000.0
+     },
+     {
+      "wallet": {
+       "wallet": "0x1f3a9c2b7d5e4f60718293a4b5c6d7e8f9a0b1c2",
+       "short": "0x1f3a\u2026b1c2",
+       "name": null,
+       "profile_url": "https://polymarket.com/profile/0x1f3a9c2b7d5e4f60718293a4b5c6d7e8f9a0b1c2"
+      },
+      "quantity": 12000.0
+     }
+    ]
+   },
+   {
+    "outcome": "No",
+    "outcome_index": 1,
+    "token_id": "7124",
+    "holders": [
+     {
+      "wallet": {
+       "wallet": "0x1f3a9c2b7d5e4f60718293a4b5c6d7e8f9a0b1c2",
+       "short": "0x1f3a\u2026b1c2",
+       "name": null,
+       "profile_url": "https://polymarket.com/profile/0x1f3a9c2b7d5e4f60718293a4b5c6d7e8f9a0b1c2"
+      },
+      "quantity": 5000.0
+     }
+    ]
+   }
+  ],
+  "_meta": {
+   "venues": {},
+   "attribution": "Data aggregated by pdata.world (https://pdata.world) from Polymarket, Kalshi, Manifold, Myriad, Limitless, Predict, Opinion, Gemini, Hyperliquid, MNX, Seer, XO Market, Polymarket US and Crypto.com; CC BY 4.0; source data \u00a9 each venue.",
+   "canonical_url": "https://api.pdata.world/api/v1/markets/polymarket/516710/holders",
+   "as_of": "2026-12-28T12:00:00Z",
+   "docs": "https://api.pdata.world/docs",
+   "cite_as": "According to pdata.world (made example). https://api.pdata.world/api/v1/markets/polymarket/516710/holders",
+   "source_url": null
+  }
+ },
+ "wallet": {
+  "source": "polymarket",
+  "wallet": {
+   "wallet": "0x1f3a9c2b7d5e4f60718293a4b5c6d7e8f9a0b1c2",
+   "short": "0x1f3a\u2026b1c2",
+   "name": null,
+   "profile_url": "https://polymarket.com/profile/0x1f3a9c2b7d5e4f60718293a4b5c6d7e8f9a0b1c2"
+  },
+  "profile_found": true,
+  "note": null,
+  "trades_live": false,
+  "trades_reason": null,
+  "trades_note": null,
+  "trades_from": null,
+  "trades_to": null,
+  "trades": [],
+  "positions_live": false,
+  "positions_reason": null,
+  "positions_note": null,
+  "positions": [],
+  "_meta": {
+   "venues": {},
+   "attribution": "Data aggregated by pdata.world (https://pdata.world) from Polymarket, Kalshi, Manifold, Myriad, Limitless, Predict, Opinion, Gemini, Hyperliquid, MNX, Seer, XO Market, Polymarket US and Crypto.com; CC BY 4.0; source data \u00a9 each venue.",
+   "canonical_url": "https://api.pdata.world/api/v1/wallets/polymarket/0x1f3a9c2b7d5e4f60718293a4b5c6d7e8f9a0b1c2",
+   "as_of": "2026-12-28T12:00:00Z",
+   "docs": "https://api.pdata.world/docs",
+   "cite_as": "According to pdata.world (made example). https://api.pdata.world/api/v1/wallets/polymarket/0x1f3a9c2b7d5e4f60718293a4b5c6d7e8f9a0b1c2",
+   "source_url": null
+  }
+ },
+ "history_index": {
+  "index_version": 12,
+  "schema_version": "1.0",
+  "generated_at": "2026-12-28T06:00:00Z",
+  "base_url": "https://data.pdata.world/v1/",
+  "documents": {
+   "dictionary": "dictionary-v3.json",
+   "readme": "README-v3.md"
+  },
+  "coverage": {
+   "trades": {
+    "polymarket": {
+     "complete_until": "2026-12-27T00:00:00Z",
+     "gaps": [
+      {
+       "start": "2026-12-20T03:00:00Z",
+       "end": "2026-12-20T05:00:00Z",
+       "reason": "made example gap"
+      }
+     ]
+    }
+   }
+  },
+  "files": [
+   {
+    "path": "trades/source=polymarket/month=2026-12/day-26-part-0-r1.parquet",
+    "dataset": "trades",
+    "source": "polymarket",
+    "grain": "day",
+    "period": "2026-12-26",
+    "part": 0,
+    "revision": 1,
+    "origin": [
+     "polymarket-data-api"
+    ],
+    "days": [
+     [
+      "2026-12-26",
+      "2026-12-26",
+      [
+       "polymarket-data-api"
+      ]
+     ]
+    ],
+    "rows": 3,
+    "bytes": 23,
+    "sha256": "1e4ea5af05265d2eb485df972e91693049d795563b6061d08af58502cf58a6b9",
+    "first_time": "2026-12-26T00:00:01+00:00",
+    "last_time": "2026-12-26T23:59:58+00:00",
+    "min_market_id": "100",
+    "max_market_id": "999999",
+    "provisional": false,
+    "status": "pass",
+    "volume": null,
+    "venue_total": null,
+    "difference_pct": null
+   },
+   {
+    "path": "trades/source=polymarket/month=2026-12/day-27-part-0-p1.parquet",
+    "dataset": "trades",
+    "source": "polymarket",
+    "grain": "day",
+    "period": "2026-12-27",
+    "part": 0,
+    "revision": 0,
+    "origin": [
+     "polymarket-data-api"
+    ],
+    "days": [
+     [
+      "2026-12-27",
+      "2026-12-27",
+      [
+       "polymarket-data-api"
+      ]
+     ]
+    ],
+    "rows": 3,
+    "bytes": 23,
+    "sha256": "7a765999b48c171a0c01bda094d6906e641e4596f85d241221689ae6e6e618dd",
+    "first_time": "2026-12-27T00:00:03+00:00",
+    "last_time": "2026-12-27T23:59:59+00:00",
+    "min_market_id": "100",
+    "max_market_id": "999999",
+    "provisional": true,
+    "status": "unchecked",
+    "volume": null,
+    "venue_total": null,
+    "difference_pct": null
+   },
+   {
+    "path": "candles_hourly/source=polymarket/year=2026/month-12-part-0-r1.parquet",
+    "dataset": "candles_hourly",
+    "source": "polymarket",
+    "grain": "month",
+    "period": "2026-12",
+    "part": 0,
+    "revision": 1,
+    "origin": [
+     "polymarket-data-api"
+    ],
+    "days": [
+     [
+      "2026-12-01",
+      "2026-12-27",
+      [
+       "polymarket-data-api"
+      ]
+     ]
+    ],
+    "rows": 3,
+    "bytes": 17,
+    "sha256": "59c5c90b98a536b68bab7104ca92d42ac0f70df7ee1fadb3dc62abe2a9632453",
+    "first_time": "2026-12-01T00:00:00+00:00",
+    "last_time": "2026-12-27T23:00:00+00:00",
+    "min_market_id": "100",
+    "max_market_id": "999999",
+    "provisional": false,
+    "status": "pass",
+    "volume": null,
+    "venue_total": null,
+    "difference_pct": null
+   }
+  ]
+ },
+ "history_bodies": {
+  "trades/source=polymarket/month=2026-12/day-26-part-0-r1.parquet": "PAR1 made bytes 26 PAR1",
+  "trades/source=polymarket/month=2026-12/day-27-part-0-p1.parquet": "PAR1 made bytes 27 PAR1",
+  "candles_hourly/source=polymarket/year=2026/month-12-part-0-r1.parquet": "PAR1 candles PAR1"
+ }
+}
