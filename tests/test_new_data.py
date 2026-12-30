@@ -470,7 +470,7 @@ class ReadmeTests(unittest.TestCase):
         self.assertGreaterEqual(len(called), 15)
         self.assertEqual(sorted(n for n in called if not hasattr(Client, n)), [])
         self.assertIn("are made up to\nshow the shape", text)
-        self.assertIn("API 2.30.0", text)
+        self.assertIn("API 2.33.0", text)
 
 
 class ShapeTests(unittest.TestCase):

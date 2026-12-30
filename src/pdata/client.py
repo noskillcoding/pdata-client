@@ -782,10 +782,13 @@ class Client:
     ) -> JSON:
         """One page of fresh trades (``GET /trades``), oldest first.
 
-        Polymarket's arrive within about 6 minutes, Hyperliquid's within
-        seconds (without buy or sell); ``_meta.live`` gives each venue's delay
+        Kalshi's arrive within seconds (with the buyer's side), Polymarket's
+        within about 6 minutes, Hyperliquid's within seconds (without buy or
+        sell); ``_meta.live`` gives each venue's delay
         and ``complete_until``. Keep ``next`` and ask again with ``since=``:
-        nothing passes unseen for about 72 hours. ``since="now"`` starts at the
+        nothing passes unseen for about 72 hours. Without ``since`` the page
+        starts at the oldest entry kept, with a ``gap`` entry for a venue that
+        pdata began to read later than that. ``since="now"`` starts at the
         newest entry. IDs may carry their venue (``"polymarket:516710"``);
         each filter takes a list.
 

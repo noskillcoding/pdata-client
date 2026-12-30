@@ -76,9 +76,11 @@ Find other markets with `pd.search("fed decision")`,
   bar without trades repeats the last price, has no volume and says `filled: true`. Nothing
   is filled inside a gap.
 - **`vwap`** is the average price of the first outcome, weighted by contracts.
-- **Fresh trades** come from Polymarket within about 6 minutes and from Hyperliquid within
-  seconds (Hyperliquid's live feed does not say buy or sell). They are `provisional` until
-  the venue's daily file. `_meta.live` gives each venue's delay and `complete_until`.
+- **Fresh trades** come from Kalshi within seconds (with the buyer's side), from Polymarket
+  within about 6 minutes and from Hyperliquid within seconds (its live feed does not say buy
+  or sell). They are `provisional` until the venue's daily file. `_meta.live` gives each
+  venue's delay and `complete_until`. They reach about 72 hours back; where pdata began to
+  read a venue later than that, the first page begins with a `gap` entry that says so.
 - **History files** are Parquet, listed in `https://data.pdata.world/v1/index.json`.
   `history()` downloads the files of a table and span, checks each one's SHA-256 against the index, and keeps
   them in `pdata-history/` with their folders. It refuses more than `max_bytes` (2 GB by
@@ -110,6 +112,9 @@ book.trades     # every trade as it stands now, oldest first
 book.open_gaps  # spans that may still miss trades
 book.cursor     # pd.stream(since=book.cursor) goes on from here later
 ```
+
+Taking the cursor first misses nothing, even if the line breaks before the first trade:
+`since = pd.fresh_trades(since="now")["next"]`, then `pd.stream(since=since, ...)`.
 
 `stream()` goes on by itself. The server ends each stream after 30 to 40 minutes; the client
 reconnects with `Last-Event-ID` and misses nothing. After a network error, 429 or 503 it
@@ -240,12 +245,13 @@ client's methods.
 | `is_parlay` | parlays are left out; their daily totals are in `series_days` | history files |
 
 pdata's `taker_side` is the outcome the taker ended up holding: buying the first outcome
-and selling the second are both `yes`. Kalshi gives the side about seven weeks after a
-trade; until then it is null.
+and selling the second are both `yes`. Kalshi's trades have it live, and in the daily files
+since the end of December 2026 where pdata's live record matches the day; older ones get it
+about seven weeks after the trade, and it is null until then. Polymarket US never gives it.
 
 ## What the client covers
 
-API 2.30.0 serves REST at `https://api.pdata.world/api/v1` with no API key or signup.
+API 2.33.0 serves REST at `https://api.pdata.world/api/v1` with no API key or signup.
 
 | Method | API operation | What it returns |
 |---|---|---|
@@ -263,7 +269,7 @@ API 2.30.0 serves REST at `https://api.pdata.world/api/v1` with no API key or si
 | `search(q, ticker=..., closed=...)` | `GET /search/suggest` | Events and markets by title, by company, or also those that are over |
 | `candles(source, id, interval, fill=...)` | `GET /markets/{source}/{id}/candles` | Prices paid by hour or day, with `vwap`, all pages |
 | `trades(source, id, start=..., end=...)` | `GET /markets/{source}/{id}/trades` | Single trades of one market, all pages |
-| `fresh_trades(...)`, `stream(...)` | `GET /trades`, `/trades/stream` | The newest trades of Polymarket and Hyperliquid, a page or as they come |
+| `fresh_trades(...)`, `stream(...)` | `GET /trades`, `/trades/stream` | The newest trades of Kalshi, Polymarket and Hyperliquid, a page or as they come |
 | `questions(...)`, `iter_questions(...)`, `question(id)` | `GET /questions`, `/questions/{id}` | Questions that two or more venues ask |
 | `companies(query)`, `company(ticker)` | `GET /companies`, `/companies/{ticker}` | Companies and the open markets about them |
 | `order_book(source, id)` | `GET /markets/{source}/{id}/book` | The order book now, and what buying an amount costs |
