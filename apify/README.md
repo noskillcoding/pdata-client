@@ -94,8 +94,9 @@ outcome’s `question` is omitted.
 - **Probabilities** run from 0 to 1 and are each venue's own market price, not a forecast
   made by pdata.world or by this actor.
 - **24-hour changes** are in probability units: `0.03` means three percentage points.
-- **Volume** is in US dollars on every venue except Manifold, which uses play-money
-  mana. `volumeUnit` gives the unit for the event and its outcomes.
+- **Volume** counts contracts that pay $1 each on most venues, and the cash traded on Predict,
+  Limitless and Seer. Opinion does not define its figure. Manifold uses play-money mana.
+  `volumeUnit` gives the currency for the event and its outcomes.
 - **Order** follows descending 24-hour volume. A listing that includes Manifold has
   rows in both USD and mana.
 - **Freshness** — `asOf` is the response time. The

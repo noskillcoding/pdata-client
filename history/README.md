@@ -1,9 +1,9 @@
 # Rebuild a day of pdata's history yourself
 
-pdata publishes the trades of Polymarket, Kalshi and Hyperliquid as free Parquet files at
-<https://data.pdata.world/v1/>. This folder shows how a Kalshi day is made. With two small
-Python scripts you build the same day from Kalshi's own public files, on a laptop, and
-compare the result with ours.
+pdata publishes the trades of Polymarket, Kalshi, Hyperliquid and Polymarket US as free
+Parquet files at <https://data.pdata.world/v1/>. This folder shows how a Kalshi day is made.
+With two small Python scripts you build the same day from Kalshi's own public files, on a
+laptop, and compare the result with ours.
 
 ```bash
 git clone https://github.com/noskillcoding/pdata-client
@@ -15,8 +15,12 @@ python rebuild_kalshi_day.py 2026-12-23        # makes the folder kalshi-2026-12
 python compare.py kalshi-2026-12-23            # equal to pdata's files, or where not
 ```
 
-You need Python 3.11 or later. Our public Kalshi days begin with 23 December 2026. Earlier
-days follow with the past; until then `compare.py` has nothing to compare them with.
+You need Python 3.11 or later. Our public Kalshi days begin in June 2021. These scripts
+rebuild days from 3 September 2026 on, because Kalshi's older files cut the prices.
+
+**Daily price markets.** Our files also have the trades of the daily markets of some short
+series, such as Bitcoin at 5 pm New York or the S&P 500 at the close. The scripts sort by
+series and leave them out, so `compare.py` shows them as rows that are only in ours.
 
 **Kalshi's terms** apply to its files and its API:
 [data terms](https://kalshi-public-docs.s3.amazonaws.com/kalshi-data-terms-of-service.pdf),
@@ -49,6 +53,7 @@ to 1.5 GB of memory and 0.9 GB of disk on a Mac laptop.
 | `series_days` | one series that the tables above leave out, on one day: sums only |
 | `venue_days` | one venue on one day, everything included |
 | `open_interest`, `reward_settings`, `market_changes` | one change |
+| `quotes_hourly` | one Kalshi market at the end of one hour: best bid, best offer, open interest |
 | `markets`, `events` | names, terms and results |
 
 [`index.json`](https://data.pdata.world/v1/index.json) names every current file. Its
@@ -109,9 +114,9 @@ These parts of our tables cannot be made from the two files alone.
 - **The event of a market** comes from Kalshi's API, which a default run does not ask. It
   cannot be read off the ticker.
 - **The side of the taker** is in neither file. `taker_side`, `taker_action` and
-  `cash_volume` are empty here, and in our files too for about seven weeks. Then Kalshi's
-  archive has the side, and we replace the day. `compare.py` names these columns then, and
-  anything else that differs. Nobody has compared a day after that change yet.
+  `cash_volume` are empty here. Our files have them with the day where our live record of its
+  trades is whole, and otherwise once we have read the day from Kalshi's archive, about seven
+  weeks after it. `compare.py` then names these columns, and anything else that differs.
 - **Another version of a file.** Kalshi can replace a file. The script prints the SHA-256 of
   both files. For the content hashes below they were, on 25 December 2026:
 

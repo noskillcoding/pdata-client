@@ -5,8 +5,9 @@ the API reference at https://api.pdata.world/docs describes the fields.
 Market and event lists return ``items``, pagination details in ``meta`` and
 response metadata in ``_meta``. The ``iter_*`` methods walk the pages for you.
 
-Probability and prices are 0-1. Volume is in US dollars on every venue except
-Manifold, which uses play-money mana.
+Probability and prices are 0-1. Volume counts contracts that pay $1 each on most
+venues, the cash traded on Predict, Limitless and Seer, and play-money mana on
+Manifold. Opinion does not define its figure.
 
 New in 0.4: prices by hour or day from trades (``candles``), single trades
 (``trades``), fresh trades (``fresh_trades``, ``stream``), matched questions,

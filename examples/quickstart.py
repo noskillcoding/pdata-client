@@ -7,7 +7,7 @@ from _example import first_outcomes
 pd = Client()
 
 # 1. The most traded open markets on Kalshi and Polymarket over the last 24h.
-#    Volume is in US dollars on every venue except Manifold (play-money mana).
+#    Volume counts contracts that pay $1 each on most venues, play-money mana on Manifold.
 top = pd.markets(
     source=["kalshi", "polymarket"],
     closed=False,

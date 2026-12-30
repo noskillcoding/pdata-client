@@ -7,7 +7,8 @@
 -- public.event_snapshots tables hold history. Use \d+ markets for field descriptions.
 
 -- Per-venue totals are precomputed in source_stats.
--- Volume is in US dollars except on Manifold, which uses play-money mana.
+-- Volume counts contracts that pay $1 each on most venues, the cash traded on Predict,
+-- Limitless and Seer, and play-money mana on Manifold. Opinion does not define its figure.
 SELECT source, markets_active, events_active, round(volume_24hr_total) AS volume_24h, computed_at
 FROM source_stats
 ORDER BY volume_24h DESC NULLS LAST;

@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use pdata.world data, please cite it as below."
 type: dataset
 title: "pdata.world: prediction-market prices, volumes and results from 14 venues"
-version: "0.4.2"
+version: "0.4.3"
 authors:
   - name: "pdata.world"
     website: "https://pdata.world"
@@ -11,16 +11,17 @@ abstract: >-
   Kalshi, Manifold, Myriad, Limitless, Predict, Opinion, Gemini, Hyperliquid,
   MNX, Seer, XO Market, Polymarket US and Crypto.com, served through a
   read-only API, an MCP server, nightly bulk files and a public read-only
-  Postgres database.
+  Postgres database. Single trades of Kalshi, Polymarket, Polymarket US and
+  Hyperliquid are published as Parquet files.
 doi: "10.5281/zenodo.23211610"
 identifiers:
   - type: doi
-    value: "10.5281/zenodo.24476601"
-    description: "Zenodo snapshot of 2026-11-23"
+    value: "10.5281/zenodo.25050818"
+    description: "Zenodo snapshot of 2026-12-10"
 url: "https://pdata.world/data"
 repository-code: "https://github.com/noskillcoding/pdata-client"
 license: CC-BY-4.0
-date-released: "2026-11-23"
+date-released: "2026-12-10"
 keywords:
   - prediction markets
   - Polymarket

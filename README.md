@@ -5,6 +5,11 @@ a free, read-only API for prediction-market data from 14 venues. It covers Polym
 Manifold, Myriad, Limitless, Predict, Opinion, Gemini, Hyperliquid, MNX, Seer, XO Market,
 Polymarket US and Crypto.com.
 
+Single trades come as free Parquet files, day by day: Kalshi since June 2021, Polymarket since
+November 2022, Polymarket US since 29 October 2025 and Hyperliquid since May 2026. Parlays and
+price markets that repeat every 12 hours or faster are left out. Trades of Kalshi, Polymarket
+and Hyperliquid also come live, on Polymarket with the wallets.
+
 [![Connect to Claude](https://raw.githubusercontent.com/noskillcoding/pdata-client/main/.github/connect-to-claude.svg)](https://claude.ai/directory/connectors/pdata-prediction-markets)
 
 ```bash
@@ -23,7 +28,7 @@ for market in page["items"]:
 ```
 
 **Cite as** pdata.world, *Prediction-market prices, volumes and results*, snapshot
-2026-11-23, CC BY 4.0. [Snapshot DOI 10.5281/zenodo.24476601](https://doi.org/10.5281/zenodo.24476601).
+2026-12-10, CC BY 4.0. [Snapshot DOI 10.5281/zenodo.25050818](https://doi.org/10.5281/zenodo.25050818).
 For the dataset across versions, use [concept DOI 10.5281/zenodo.23211610](https://doi.org/10.5281/zenodo.23211610).
 
 ## Install
@@ -79,8 +84,15 @@ Find other markets with `pd.search("fed decision")`,
 - **Fresh trades** come from Kalshi within seconds (with the buyer's side), from Polymarket
   within about 6 minutes and from Hyperliquid within seconds (its live feed does not say buy
   or sell). They are `provisional` until the venue's daily file. `_meta.live` gives each
-  venue's delay and `complete_until`. They reach about 72 hours back; where pdata began to
-  read a venue later than that, the first page begins with a `gap` entry that says so.
+  venue's delay and `complete_until`; `complete_except` lists the gaps before it, and trades
+  that still wait for their market's name. Fresh trades reach about 72 hours back; where pdata
+  began to read a venue later than that, the first page begins with a `gap` entry that says so.
+- **How far back.** The first days of the files stand at the top of this page. A few days are
+  incomplete or missing, most of them on Polymarket US: `index.json` and
+  [Checks](https://pdata.world/data/checks) name them. The table `quotes_hourly` has the best
+  bid, best offer and open interest of Kalshi's markets at the end of every hour since 11 May
+  2026. Before a border day in November 2026 it holds only markets that traded 1,000 contracts
+  or more over their life, with those still open or closed after it.
 - **History files** are Parquet, listed in `https://data.pdata.world/v1/index.json`.
   `history()` downloads the files of a table and span, checks each one's SHA-256 against the index, and keeps
   them in `pdata-history/` with their folders. It refuses more than `max_bytes` (2 GB by
@@ -237,7 +249,7 @@ client's methods.
 | `volume_usd` | `cash_volume` | `candles`, `candles_hourly`, `market_days` |
 | `trade_count` | `trade_count` (as the venue counts trades: do not compare across venues) | `candles` |
 | `is_forward_filled` | `filled` (with `fill=True`) | `candles` |
-| `market_oi_yes_contracts` (`open_interest_hourly`) | `open_interest`, once a day (contracts on Kalshi, dollars on Polymarket); each change in the table `open_interest` | `market_days`, `open_interest` |
+| `market_oi_yes_contracts` (`open_interest_hourly`) | `open_interest`: at the end of every hour on Kalshi since 11 May 2026; once a day in `market_days` (contracts on Kalshi, dollars on Polymarket); each change in the table `open_interest` | `quotes_hourly`, `market_days`, `open_interest` |
 | `yes_outcome_name`, `no_outcome_name` | `yes_name`, `no_name` | history file `markets` |
 | `market_end_time`, `settlement_ts` | `end_date`, `settled_at` | history file `markets` |
 | `resolved_outcome`, `settlement_value_usd` | `resolved_outcome`, `settlement_value` | history file `markets` |
@@ -251,7 +263,7 @@ about seven weeks after the trade, and it is null until then. Polymarket US neve
 
 ## What the client covers
 
-API 2.33.0 serves REST at `https://api.pdata.world/api/v1` with no API key or signup.
+API 2.33.3 serves REST at `https://api.pdata.world/api/v1` with no API key or signup.
 
 | Method | API operation | What it returns |
 |---|---|---|
@@ -335,7 +347,7 @@ The [flat results sample and build instructions](data/README.md#flat-market-resu
 
 ## The MCP server and the assistant plugins
 
-pdata.world hosts a read-only MCP server with 22 tools at `https://api.pdata.world/mcp`
+pdata.world hosts a read-only MCP server with 24 tools at `https://api.pdata.world/mcp`
 over Streamable HTTP. It needs no API key or sign-in. The official MCP registry lists
 the server as `world.pdata/mcp`.
 
@@ -391,9 +403,9 @@ See the Connect section of the [agent guide](https://pdata.world/agents.md) for 
 - **Nightly bulk files** include `markets-open`, `events-open`, `resolved` (archived
   events) and `resolved-markets` (archived markets) as gzipped JSON Lines. Line 1 of each
   file is a manifest with the licence and field definitions. [Bulk downloads](https://api.pdata.world/bulk/)
-- **Dataset snapshot** — The 2026-11-23 Zenodo snapshot contains four Parquet exports.
+- **Dataset snapshot** — The 2026-12-10 Zenodo snapshot contains four Parquet exports.
   The corresponding Hugging Face tag is
-  [`2026-11-23`](https://huggingface.co/datasets/lowskillcoding/pdata-prediction-markets/tree/2026-11-23).
+  [`2026-12-10`](https://huggingface.co/datasets/lowskillcoding/pdata-prediction-markets/tree/2026-12-10).
   The dataset is also listed on [Kaggle](https://www.kaggle.com/datasets/pdpdpa/pdata-prediction-markets).
 - **Read-only Postgres** — The agent guide includes connection details and supported views.
   [SQL examples](https://github.com/noskillcoding/pdata-client/blob/main/examples/postgres.sql)
@@ -409,7 +421,10 @@ settled events. Each file starts with the manifest for that snapshot.
 ## Units and things to know
 
 - `probability` and market prices are on a 0–1 scale.
-- Volume is in US dollars on every venue except Manifold, which uses play-money mana.
+- Volume counts contracts that pay $1 each on most venues, not the money paid;
+  `cash_volume` has the money paid where it is known. Predict, Limitless and Seer
+  report the cash traded, Opinion does not define its figure, and Manifold counts
+  play-money mana.
 - In the `resolved` archive, `probability` records the last price pdata saw. Use
   the separate result field for the reported settlement.
 - A pruned event can return `"kind": "tombstone"` with archived resolutions.
@@ -427,7 +442,7 @@ settled events. Each file starts with the manifest for that snapshot.
 
 Credit pdata.world and link to the source. Event detail can carry a ready-made citation in
 `_meta.cite_as`. When citing a specific dataset snapshot, use
-[10.5281/zenodo.24476601](https://doi.org/10.5281/zenodo.24476601) for the 2026-11-23 release.
+[10.5281/zenodo.25050818](https://doi.org/10.5281/zenodo.25050818) for the 2026-12-10 release.
 [10.5281/zenodo.23211610](https://doi.org/10.5281/zenodo.23211610) is the stable concept
 DOI for all versions. GitHub's **Cite this repository** button uses
 [`CITATION.cff`](https://github.com/noskillcoding/pdata-client/blob/main/CITATION.cff).

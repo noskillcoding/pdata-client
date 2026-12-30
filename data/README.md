@@ -16,8 +16,9 @@ other line is one record.
 
 The current nightly release covers 14 venues and includes a fourth export,
 [`resolved-markets`](https://api.pdata.world/bulk/resolved-markets-latest.jsonl.gz),
-with one record per archived market. Current volume is in US dollars on
-every venue except Manifold, which uses play-money mana. The
+with one record per archived market. Volume counts contracts that pay $1 each on
+most venues, the cash traded on Predict, Limitless and Seer, and play-money mana on
+Manifold. Opinion does not define its figure. The
 bulk index linked below lists sizes, row counts
 and SHA-256 hashes for all four exports.
 
@@ -56,9 +57,9 @@ selected early-price markets partly by their result. Calibration should
 use version 2, matched binary outcomes and a specified horizon.
 
 The dated public inputs are kept for seven days. The December 22 input files
-are expected to expire around December 29, and the sampling step is absent
-from this repository. To build a flat table from a retained set of same-date
-inputs and its matching index, use Python 3.11+ and PyArrow.
+are no longer served, and the sampling step is absent from this repository. To
+build a flat table from a retained set of same-date inputs and its matching
+index, use Python 3.11+ and PyArrow.
 
 ```sh
 python -m pip install pyarrow
